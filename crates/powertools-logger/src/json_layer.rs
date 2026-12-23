@@ -1,6 +1,5 @@
 use std::io::{self, Write};
 
-use chrono::SecondsFormat;
 use serde_json::{Map, Value};
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Subscriber};
@@ -9,7 +8,7 @@ use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::Context;
 use tracing_subscriber::registry::LookupSpan;
 
-use crate::clock::{Clock, SystemClock};
+use crate::clock::{Clock, SystemClock, format_timestamp};
 use crate::visitor::JsonVisitor;
 
 /// Spans created by the Lambda runtime itself. Their fields repeat what the `powertools`
@@ -135,11 +134,7 @@ where
         line.insert("message".into(), message);
         line.insert(
             "timestamp".into(),
-            Value::from(
-                self.clock
-                    .now()
-                    .to_rfc3339_opts(SecondsFormat::Millis, true),
-            ),
+            Value::from(format_timestamp(self.clock.now())),
         );
         line.insert("service".into(), Value::from(self.service.as_str()));
 

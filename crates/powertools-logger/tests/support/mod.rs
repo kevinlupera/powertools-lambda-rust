@@ -3,9 +3,9 @@
 use std::io;
 use std::sync::{Arc, Mutex};
 
-use chrono::{DateTime, TimeZone, Utc};
 use powertools_logger::{LevelFilter, PowertoolsJsonLayer};
 use serde_json::Value;
+use time::OffsetDateTime;
 use tracing_subscriber::Layer as _;
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::SubscriberExt as _;
@@ -46,10 +46,9 @@ impl<'a> MakeWriter<'a> for Buffer {
     }
 }
 
-pub fn fixed_clock() -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 12, 23, 4, 30, 0)
-        .single()
-        .unwrap_or_default()
+/// 2026-12-23T04:30:00Z, so snapshots never change with the real time.
+pub fn fixed_clock() -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp(1_798_000_200).unwrap_or(OffsetDateTime::UNIX_EPOCH)
 }
 
 /// Runs `f` with the Powertools logger installed and returns the JSON lines it wrote.
