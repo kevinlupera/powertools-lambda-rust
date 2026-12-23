@@ -1,0 +1,31 @@
+# powertools-lambda (Rust)
+
+> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys. Planned: metrics (EMF), tracer (OpenTelemetry/X-Ray), parameters, batch, idempotency.
+
+## Use it in a function
+
+- Depend on `powertools-lambda` (feature `logger`, on by default).
+- In `main`: `powertools_lambda::logger::Logger::from_env().init()?;`
+- Wrap the handler: `lambda_runtime::tower::ServiceBuilder::new().layer(powertools_lambda::PowertoolsLayer::new()).service_fn(handler)`, then `lambda_runtime::run(service).await`.
+- Log with `tracing` macros and fields: `tracing::info!(order_id = %id, "processing order");`
+- Env vars: `POWERTOOLS_SERVICE_NAME` (default `service_undefined`), `POWERTOOLS_LOG_LEVEL` (then `AWS_LAMBDA_LOG_LEVEL`, then `INFO`).
+
+## Output
+
+One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, ms, UTC), `service`, `cold_start`, `function_name`, `function_memory_size`, `function_arn`, `function_request_id`, `xray_trace_id`, then event and span fields.
+
+## Public API
+
+- `powertools_lambda::PowertoolsLayer` / `PowertoolsService`: tower layer that opens the `powertools` span per invocation.
+- `powertools_lambda::ColdStart`: first-invocation flag shared by clones.
+- `powertools_lambda::ServiceConfig`: `from_env`, `from_lookup`.
+- `powertools_lambda::logger::Logger`: `from_env`, `from_lookup`, `with_service`, `with_level`, `into_layer`, `init`.
+- `powertools_lambda::logger::PowertoolsJsonLayer`: `new(service)`, `with_writer`, `with_clock`.
+- `powertools_lambda::logger::parse_level`, `LevelFilter`, `Clock`, `SystemClock`.
+
+## Files
+
+- AGENTS.md: rules, commands, guardrails and definition of done for contributors and agents
+- skills/powertools-rust-logging/SKILL.md: add logging to an existing Rust Lambda
+- skills/powertools-rust-new-function/SKILL.md: scaffold a new Rust Lambda with Powertools
+- examples/hello-logger: runnable example (`scripts/run-example.sh`)

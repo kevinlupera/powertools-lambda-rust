@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "examples/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT-0"
+repository = "https://github.com/kevinlupera/powertools-lambda-rust"
+keywords = ["aws", "lambda", "serverless", "logging", "powertools"]
+categories = ["development-tools::debugging", "web-programming"]
+
+[workspace.dependencies]
+powertools-common = { path = "crates/powertools-common", version = "0.1.0" }
+powertools-logger = { path = "crates/powertools-logger", version = "0.1.0" }
+powertools-lambda = { path = "crates/powertools-lambda", version = "0.1.0" }
+
+lambda_runtime = { version = "1.5", default-features = false }
+tower-layer = "0.3"
+tower-service = "0.3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "registry", "fmt"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt"] }
+serde = { version = "1", features = ["derive"] }
+insta = { version = "1", features = ["json", "redactions"] }
+proptest = "1"
+
+# Lints are a guardrail for humans and agents alike. Do not relax them to make a change pass;
+# fix the code, or use `#[expect(lint, reason = "...")]` on the narrowest item possible.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+# No panics or debugging leftovers in library code.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+# Every lint exception must be an `#[expect]` with a written reason.
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,16 @@
+---
+source: crates/powertools-logger/tests/json_output.rs
+expression: lines
+---
+[
+  {
+    "level": "INFO",
+    "location": "[location]",
+    "message": "processing order",
+    "timestamp": "2026-12-23T04:30:00.000Z",
+    "service": "orders",
+    "paid": true,
+    "order_id": "123",
+    "items": 3
+  }
+]

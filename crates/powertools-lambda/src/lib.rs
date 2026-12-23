@@ -1,0 +1,41 @@
+//! Community Powertools for AWS Lambda in Rust.
+//!
+//! This is an independent, community project inspired by
+//! [Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/). It is not
+//! maintained or endorsed by AWS.
+//!
+//! Each utility lives behind a cargo feature, so a function only compiles what it uses:
+//!
+//! | Feature | Utility | Status |
+//! | --- | --- | --- |
+//! | `logger` (default) | [`logger`]: structured JSON logs | available |
+//! | `metrics` | CloudWatch Embedded Metric Format | planned |
+//! | `tracer` | OpenTelemetry and X-Ray | planned |
+//!
+//! ```no_run
+//! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
+//! use powertools_lambda::{logger::Logger, PowertoolsLayer};
+//! use serde_json::Value;
+//!
+//! async fn handler(event: LambdaEvent<Value>) -> Result<Value, Error> {
+//!     tracing::info!(order_id = "123", "processing order");
+//!     Ok(event.payload)
+//! }
+//!
+//! #[tokio::main]
+//! async fn main() -> Result<(), Error> {
+//!     Logger::from_env().init()?;
+//!     let service = ServiceBuilder::new()
+//!         .layer(PowertoolsLayer::new())
+//!         .service_fn(handler);
+//!     lambda_runtime::run(service).await
+//! }
+//! ```
+
+pub use powertools_common::{ColdStart, PowertoolsLayer, ServiceConfig};
+
+/// Structured JSON logging. Enabled by the `logger` feature.
+#[cfg(feature = "logger")]
+pub mod logger {
+    pub use powertools_logger::*;
+}

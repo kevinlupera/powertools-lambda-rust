@@ -1,0 +1,137 @@
+# powertools-lambda (Rust)
+
+Community toolkit for AWS Lambda functions written in Rust, inspired by
+[Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/).
+
+> This is an independent community project. It is not maintained or endorsed by AWS,
+> and it is not part of the official Powertools for AWS Lambda projects.
+
+## Goal
+
+Give Rust Lambda functions the same production practices that Powertools gives Python,
+TypeScript, Java and .NET, the Rust way:
+
+1. **Same contract as Powertools.** Same log keys, environment variables and behavior, so a
+   team can run Rust next to its Python or TypeScript functions and keep one set of dashboards,
+   queries and alarms.
+2. **Idiomatic Rust.** Built on `tracing`, tower layers and the official `lambda_runtime`, not
+   ported decorators. Small binaries, no `unsafe`, one cargo feature per utility.
+3. **AI first, safely.** Easy to use and extend with coding agents (skills, scripts, an agent
+   guide), with deterministic guardrails (lints, tests, contract checks, hooks, CI) so neither
+   people nor agents can merge something that breaks users.
+
+Roadmap: Logger (available) → Metrics with Embedded Metric Format → Tracer with OpenTelemetry and
+X-Ray → Parameters → Batch → Idempotency.
+
+Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
+or speaking for the official Powertools projects.
+
+## Status
+
+| Utility | Crate | Status |
+| --- | --- | --- |
+| Logger | `powertools-logger` | 0.1.0, ready to try |
+| Invocation context and cold start | `powertools-common` | 0.1.0, ready to try |
+| Metrics (Embedded Metric Format) | `powertools-metrics` | planned |
+| Tracer (OpenTelemetry and X-Ray) | `powertools-tracer` | planned |
+| Parameters, Batch, Idempotency | | later |
+
+## Logger
+
+Write logs with the usual `tracing` macros. Each event becomes one JSON line with the same
+keys as the Powertools for AWS Lambda (Python) logger:
+
+```json
+{"level":"INFO","location":"hello_logger:28","message":"processing order","timestamp":"2026-12-23T11:15:42.893Z","service":"orders","cold_start":true,"function_name":"hello-logger","function_memory_size":128,"function_arn":"arn:aws:lambda:us-east-1:123456789012:function:hello-logger","function_request_id":"req-1","xray_trace_id":"1-5759e988-bd862e3fe1be46a994272793","items":3,"order_id":"123"}
+```
+
+```rust,no_run
+use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
+use powertools_lambda::{PowertoolsLayer, logger::Logger};
+use serde_json::Value;
+
+async fn handler(event: LambdaEvent<Value>) -> Result<Value, Error> {
+    tracing::info!(order_id = "123", "processing order");
+    Ok(event.payload)
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Error> {
+    Logger::from_env().init()?;
+    let service = ServiceBuilder::new()
+        .layer(PowertoolsLayer::new())
+        .service_fn(handler);
+    lambda_runtime::run(service).await
+}
+```
+
+| Environment variable | Meaning | Default |
+| --- | --- | --- |
+| `POWERTOOLS_SERVICE_NAME` | Value of the `service` key | `service_undefined` |
+| `POWERTOOLS_LOG_LEVEL` | Minimum level written | `AWS_LAMBDA_LOG_LEVEL`, then `INFO` |
+
+## Built for coding agents
+
+This repository is meant to be used and extended with coding agents (Claude Code, Codex,
+Cursor, Gemini CLI and others):
+
+| For | What | Where |
+| --- | --- | --- |
+| Agents working on this repo | Rules, map, commands, definition of done | `AGENTS.md` (`CLAUDE.md` imports it) |
+| Agents working on this repo | Skills: add a utility, change the log format | `.claude/skills/` |
+| Agents using the crate in a function | Skills: add logging, scaffold a new function | `skills/` |
+| Any LLM | Short API index | `llms.txt` |
+| Anyone | One-command checks and local runs without AWS | `scripts/` |
+
+To give your own agent the user skills, copy the folders in `skills/` into the place your agent
+reads skills from (for Claude Code, `.claude/skills/` in your project or `~/.claude/skills/`).
+
+Agents can't skip the checks. Deterministic guardrails sit at every step: strict lints
+(no `unwrap`, `panic!`, `println!` or bare `#[allow]` in library code), snapshot, property and
+doc tests, a log contract check on real output, git `pre-commit`/`pre-push` hooks, Claude Code
+hooks that type-check after every edit, block finishing while checks fail and protect the
+guardrail files themselves, and CI. See the Guardrails section of `AGENTS.md`.
+
+Scripts:
+
+```sh
+scripts/install-hooks.sh       # once per clone: turn on the git hooks
+scripts/check.sh --fast        # format, lints, tests
+scripts/check.sh               # everything CI checks
+scripts/run-example.sh         # run examples/hello-logger against a fake Lambda Runtime API
+scripts/new-utility.sh metrics # scaffold a new utility crate behind a feature
+```
+
+## Workspace
+
+```text
+crates/
+  powertools-lambda/   umbrella crate, one cargo feature per utility
+  powertools-common/   configuration, cold start, PowertoolsLayer
+  powertools-logger/   JSON logger (a tracing-subscriber Layer)
+examples/
+  hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
+scripts/               check.sh, run-example.sh, new-utility.sh, mock_runtime_api.py
+skills/                agent skills for people using the crate
+.claude/skills/        agent skills for people working on this repo
+```
+
+## Development
+
+```sh
+scripts/check.sh                       # fmt, clippy, tests, docs, MSRV
+scripts/run-example.sh                 # end to end run without AWS
+cargo insta review                     # after an intended change to the log format
+```
+
+The minimum supported Rust version is 1.85 for the library crates.
+
+## Contributing
+
+Contributions are welcome, from people and from people working with coding agents. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security
+issues as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+## License
+
+MIT-0, the same license as the official Powertools for AWS Lambda projects.

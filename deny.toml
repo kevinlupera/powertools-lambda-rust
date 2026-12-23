@@ -1,0 +1,8 @@
+[licenses]
+allow = ["MIT", "MIT-0", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-3-Clause", "Unicode-3.0", "Zlib", "ISC"]
+
+[advisories]
+yanked = "deny"
+
+[bans]
+multiple-versions = "warn"

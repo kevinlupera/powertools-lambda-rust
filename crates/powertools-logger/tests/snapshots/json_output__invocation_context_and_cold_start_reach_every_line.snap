@@ -1,0 +1,34 @@
+---
+source: crates/powertools-logger/tests/json_output.rs
+expression: lines
+---
+[
+  {
+    "level": "INFO",
+    "location": "[location]",
+    "message": "processing order",
+    "timestamp": "2026-12-23T04:30:00.000Z",
+    "service": "orders",
+    "cold_start": true,
+    "function_name": "orders-fn",
+    "function_memory_size": 128,
+    "function_arn": "arn:aws:lambda:us-east-1:123456789012:function:orders-fn",
+    "function_request_id": "req-1",
+    "xray_trace_id": "1-5759e988-bd862e3fe1be46a994272793",
+    "order_id": "123"
+  },
+  {
+    "level": "INFO",
+    "location": "[location]",
+    "message": "processing order",
+    "timestamp": "2026-12-23T04:30:00.000Z",
+    "service": "orders",
+    "cold_start": false,
+    "function_name": "orders-fn",
+    "function_memory_size": 128,
+    "function_arn": "arn:aws:lambda:us-east-1:123456789012:function:orders-fn",
+    "function_request_id": "req-2",
+    "xray_trace_id": "1-5759e988-bd862e3fe1be46a994272793",
+    "order_id": "123"
+  }
+]

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Blocks a commit that is not formatted, has lint errors or breaks a test.
+# Installed by scripts/install-hooks.sh. Bypassing it with --no-verify is not allowed for agents.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+bash scripts/check.sh --fast
