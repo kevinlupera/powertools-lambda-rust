@@ -71,7 +71,7 @@ fn nothing_is_written_without_metrics() {
     let (metrics, buffer) = metrics();
     metrics.add_dimension("environment", "prod").unwrap();
     metrics.flush().unwrap();
-    assert!(buffer.documents().is_empty());
+    assert_eq!(buffer.documents().len(), 0, "no EMF document expected");
 }
 
 #[test]
@@ -161,7 +161,7 @@ fn namespace_is_required_unless_disabled() {
     assert!(metrics.is_disabled());
     metrics.add_metric("A", 1.0, Unit::Count).unwrap();
     metrics.flush().unwrap();
-    assert!(buffer.documents().is_empty());
+    assert_eq!(buffer.documents().len(), 0, "no EMF document expected");
 }
 
 #[test]
