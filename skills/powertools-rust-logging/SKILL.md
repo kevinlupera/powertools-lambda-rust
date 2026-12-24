@@ -72,7 +72,7 @@ tracing::error!(error = %err, "payment failed");
 | Variable | Effect | Default |
 | --- | --- | --- |
 | `POWERTOOLS_SERVICE_NAME` | `service` key | `service_undefined` |
-| `POWERTOOLS_LOG_LEVEL` | Minimum level | `AWS_LAMBDA_LOG_LEVEL`, then `INFO` |
+| `POWERTOOLS_LOG_LEVEL` | Minimum level; `AWS_LAMBDA_LOG_LEVEL` wins over it | `INFO` |
 
 Set them in the function's infrastructure code (SAM, CDK, Terraform, Serverless), not in code.
 

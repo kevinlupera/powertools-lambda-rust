@@ -8,7 +8,7 @@
 - In `main`: `powertools_lambda::logger::Logger::from_env().init()?;`
 - Wrap the handler: `lambda_runtime::tower::ServiceBuilder::new().layer(powertools_lambda::PowertoolsLayer::new()).service_fn(handler)`, then `lambda_runtime::run(service).await`.
 - Log with `tracing` macros and fields: `tracing::info!(order_id = %id, "processing order");`
-- Env vars: `POWERTOOLS_SERVICE_NAME` (default `service_undefined`), `POWERTOOLS_LOG_LEVEL` (then `AWS_LAMBDA_LOG_LEVEL`, then `INFO`).
+- Env vars: `POWERTOOLS_SERVICE_NAME` (default `service_undefined`), `AWS_LAMBDA_LOG_LEVEL` (then `POWERTOOLS_LOG_LEVEL`, then `INFO`).
 
 ## Metrics
 
