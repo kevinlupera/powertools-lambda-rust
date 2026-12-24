@@ -38,8 +38,8 @@ pub struct Logger {
 impl Logger {
     /// Reads the service name and level from the environment.
     ///
-    /// The level comes from `POWERTOOLS_LOG_LEVEL`, then `AWS_LAMBDA_LOG_LEVEL` (set by
-    /// Lambda's advanced logging controls), then defaults to `INFO`. Unknown values are
+    /// The level comes from `AWS_LAMBDA_LOG_LEVEL` (set by Lambda's advanced logging
+    /// controls), then `POWERTOOLS_LOG_LEVEL`, then defaults to `INFO`. Unknown values are
     /// skipped.
     #[must_use]
     pub fn from_env() -> Self {
@@ -49,7 +49,7 @@ impl Logger {
     /// Same as [`from_env`](Self::from_env), but reads values through `lookup`.
     #[must_use]
     pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Self {
-        let level = ["POWERTOOLS_LOG_LEVEL", "AWS_LAMBDA_LOG_LEVEL"]
+        let level = ["AWS_LAMBDA_LOG_LEVEL", "POWERTOOLS_LOG_LEVEL"]
             .into_iter()
             .find_map(|key| lookup(key).as_deref().and_then(parse_level))
             .unwrap_or(LevelFilter::INFO);
@@ -142,20 +142,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn powertools_level_wins_over_lambda_level() {
+    fn lambda_level_wins_over_powertools_level() {
         let logger = Logger::from_lookup(|key| match key {
             "POWERTOOLS_LOG_LEVEL" => Some("ERROR".into()),
             "AWS_LAMBDA_LOG_LEVEL" => Some("DEBUG".into()),
             _ => None,
         });
-        assert_eq!(logger.level(), LevelFilter::ERROR);
+        assert_eq!(logger.level(), LevelFilter::DEBUG);
     }
 
     #[test]
-    fn invalid_powertools_level_falls_back_to_lambda_level() {
+    fn invalid_lambda_level_falls_back_to_powertools_level() {
         let logger = Logger::from_lookup(|key| match key {
-            "POWERTOOLS_LOG_LEVEL" => Some("loud".into()),
-            "AWS_LAMBDA_LOG_LEVEL" => Some("WARN".into()),
+            "POWERTOOLS_LOG_LEVEL" => Some("WARN".into()),
+            "AWS_LAMBDA_LOG_LEVEL" => Some("loud".into()),
             _ => None,
         });
         assert_eq!(logger.level(), LevelFilter::WARN);

@@ -72,7 +72,7 @@ async fn main() -> Result<(), Error> {
 | Environment variable | Meaning | Default |
 | --- | --- | --- |
 | `POWERTOOLS_SERVICE_NAME` | Value of the `service` key | `service_undefined` |
-| `POWERTOOLS_LOG_LEVEL` | Minimum level written | `AWS_LAMBDA_LOG_LEVEL`, then `INFO` |
+| `POWERTOOLS_LOG_LEVEL` | Minimum level written; `AWS_LAMBDA_LOG_LEVEL` wins over it | `INFO` |
 
 Logs from the runtime, HTTP, TLS and AWS SDK crates stay at `WARN` even when the function logs at
 `DEBUG`; change that with `Logger::with_library_level`.

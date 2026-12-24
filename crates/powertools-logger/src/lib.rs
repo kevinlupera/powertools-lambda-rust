@@ -16,7 +16,7 @@
 //! | Variable | Meaning | Default |
 //! | --- | --- | --- |
 //! | `POWERTOOLS_SERVICE_NAME` | Value of the `service` key | `service_undefined` |
-//! | `POWERTOOLS_LOG_LEVEL` | Minimum level written | `AWS_LAMBDA_LOG_LEVEL`, then `INFO` |
+//! | `POWERTOOLS_LOG_LEVEL` | Minimum level written; `AWS_LAMBDA_LOG_LEVEL` wins over it | `INFO` |
 //!
 //! Logs from the runtime, HTTP, TLS and AWS SDK crates ([`LIBRARY_TARGETS`]) stay at `WARN` even
 //! when the function logs at `DEBUG`, so the function's own logs are not buried. Change it with
