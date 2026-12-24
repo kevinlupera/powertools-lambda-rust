@@ -423,6 +423,15 @@ let enabled = flags.enabled_features(&context).await; // every boolean flag that
 
 A full example is in `examples/checkout-flags`.
 
+## Full example: a shop with every utility
+
+`examples/shop-api` and `examples/shop-worker` are one small shop: an HTTP API that places
+orders and an SQS worker that confirms them. Together they use all nine utilities, each for a
+real job: validation and idempotency on `POST /orders`, flags for a 25% rollout and discounts,
+settings from SSM and Secrets Manager, partial batch failures, and logs, metrics and traces on
+every step. It runs locally in memory and, with one script, in [Floci](https://floci.io).
+See [`examples/shop-core/README.md`](examples/shop-core/README.md).
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -480,6 +489,9 @@ examples/
   orders-batch/        SQS batch with partial failures
   orders-validation/   EventBridge events and responses checked with JSON Schema
   checkout-flags/      checkout options from feature flags (AppConfig or bundled JSON)
+  shop-core/           shared code, schemas, flags and Floci scripts of the shop example
+  shop-api/            shop HTTP API: every utility on POST /orders
+  shop-worker/         shop SQS worker: batch, validation, idempotency, secrets, flags
 scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo

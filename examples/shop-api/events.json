@@ -1,0 +1,175 @@
+[
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/orders",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "POST",
+        "path": "/orders",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "isBase64Encoded": false,
+    "body": "{\"client_token\": \"tok-ana-0001\", \"customer_id\": \"c-1205\", \"country\": \"EC\", \"tier\": \"premium\", \"items\": [{\"sku\": \"MUG-01\", \"quantity\": 2, \"unit_price\": 12.5}, {\"sku\": \"TEA-07\", \"quantity\": 1, \"unit_price\": 8.0}]}"
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/orders",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "POST",
+        "path": "/orders",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "isBase64Encoded": false,
+    "body": "{\"client_token\": \"tok-ana-0001\", \"customer_id\": \"c-1205\", \"country\": \"EC\", \"tier\": \"premium\", \"items\": [{\"sku\": \"MUG-01\", \"quantity\": 2, \"unit_price\": 12.5}, {\"sku\": \"TEA-07\", \"quantity\": 1, \"unit_price\": 8.0}]}"
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/orders",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "POST",
+        "path": "/orders",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "isBase64Encoded": false,
+    "body": "{\"client_token\": \"tok-ana-0001\", \"customer_id\": \"c-1205\", \"country\": \"EC\", \"tier\": \"premium\", \"items\": [{\"sku\": \"MUG-01\", \"quantity\": 5, \"unit_price\": 12.5}]}"
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/orders",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "POST",
+        "path": "/orders",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "isBase64Encoded": false,
+    "body": "{\"client_token\": \"tok-bad\", \"customer_id\": \"luis\", \"items\": []}"
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/orders/o-tok-ana-0001",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "GET",
+        "path": "/orders/o-tok-ana-0001",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "isBase64Encoded": false
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/orders",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "POST",
+        "path": "/orders",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "isBase64Encoded": false,
+    "body": "{\"client_token\": \"tok-luis-0002\", \"customer_id\": \"c-1250\", \"country\": \"CO\", \"tier\": \"free\", \"items\": [{\"sku\": \"BAG-03\", \"quantity\": 1, \"unit_price\": 40}]}"
+  }
+]

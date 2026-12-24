@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Order placed message",
+  "type": "object",
+  "required": ["order_id", "customer_id", "total"],
+  "properties": {
+    "order_id": {"type": "string", "pattern": "^o-"},
+    "customer_id": {"type": "string"},
+    "total": {"type": "number", "minimum": 0}
+  }
+}

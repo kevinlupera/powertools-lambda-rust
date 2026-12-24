@@ -49,6 +49,7 @@ aws-sdk-dynamodb = { version = "1", default-features = false, features = ["rt-to
 aws-sdk-ssm = { version = "1", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest"] }
 aws-sdk-secretsmanager = { version = "1", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest"] }
 aws-sdk-appconfigdata = { version = "1", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest"] }
+aws-sdk-sqs = { version = "1", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest"] }
 
 # Lints are a guardrail for humans and agents alike. Do not relax them to make a change pass;
 # fix the code, or use `#[expect(lint, reason = "...")]` on the narrowest item possible.

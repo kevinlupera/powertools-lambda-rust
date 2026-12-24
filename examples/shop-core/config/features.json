@@ -1,0 +1,38 @@
+{
+  "express_checkout": {
+    "default": false,
+    "rules": {
+      "staff always": {
+        "when_match": true,
+        "conditions": [{"action": "STARTSWITH", "key": "customer_id", "value": "c-9"}]
+      },
+      "25 percent of customers": {
+        "when_match": true,
+        "conditions": [{"action": "MODULO_RANGE", "key": "customer_number", "value": {"BASE": 100, "START": 0, "END": 24}}]
+      }
+    }
+  },
+  "shipping_discount_percent": {
+    "boolean_type": false,
+    "default": 0,
+    "rules": {
+      "premium customers": {
+        "when_match": 20,
+        "conditions": [{"action": "EQUALS", "key": "tier", "value": "premium"}]
+      },
+      "Andean countries": {
+        "when_match": 10,
+        "conditions": [{"action": "KEY_IN_VALUE", "key": "country", "value": ["EC", "CO", "PE", "BO"]}]
+      }
+    }
+  },
+  "holiday_banner": {
+    "default": false,
+    "rules": {
+      "holiday season": {
+        "when_match": true,
+        "conditions": [{"action": "SCHEDULE_BETWEEN_DATETIME_RANGE", "key": "CURRENT_DATETIME", "value": {"START": "2026-12-20T00:00:00", "END": "2027-01-06T23:59:59", "TIMEZONE": "America/Guayaquil"}}]
+      }
+    }
+  }
+}

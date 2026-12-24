@@ -34,7 +34,7 @@ that feel native in Rust (`tracing`, tower layers, `Drop`), not ported decorator
 | `crates/powertools-validation` | `Schema` (compiled JSON Schema), `Validator` (schema plus envelope), `ValidationLayer`, `envelopes` |
 | `crates/powertools-feature-flags` | `Features` (schema check), `evaluate_feature` (rules and the 19 actions), `FeatureFlags` (store, cache, envelope) |
 | `crates/powertools-lambda` | Umbrella crate. One cargo feature per utility. Users depend on this one |
-| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer`, `examples/orders-idempotency`, `examples/todos-api`, `examples/config-parameters`, `examples/orders-batch`, `examples/orders-validation`, `examples/checkout-flags` | Real Lambda functions, runnable locally |
+| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer`, `examples/orders-idempotency`, `examples/todos-api`, `examples/config-parameters`, `examples/orders-batch`, `examples/orders-validation`, `examples/checkout-flags`, and the shop (`examples/shop-core`, `shop-api`, `shop-worker`) that uses every utility | Real Lambda functions, runnable locally |
 | `scripts/` | Commands agents and humans run (see below) |
 | `skills/` | Agent skills for people who **use** the crate in their own functions |
 | `.claude/skills/` | Agent skills for people who **work on** this repository |

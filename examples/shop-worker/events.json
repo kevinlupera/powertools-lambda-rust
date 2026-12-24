@@ -1,0 +1,54 @@
+[
+  {
+    "Records": [
+      {
+        "messageId": "m-1",
+        "receiptHandle": "rh-1",
+        "body": "{\"order_id\": \"o-tok-ana-0001\", \"customer_id\": \"c-1205\", \"total\": 37.0}",
+        "attributes": {
+          "ApproximateReceiveCount": "1"
+        },
+        "messageAttributes": {},
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:000000000000:shop-orders",
+        "awsRegion": "us-east-1"
+      },
+      {
+        "messageId": "m-2",
+        "receiptHandle": "rh-2",
+        "body": "{\"order_id\": \"o-tok-luis-0002\", \"customer_id\": \"c-1250\", \"total\": 44.5}",
+        "attributes": {
+          "ApproximateReceiveCount": "1"
+        },
+        "messageAttributes": {},
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:000000000000:shop-orders",
+        "awsRegion": "us-east-1"
+      },
+      {
+        "messageId": "m-3",
+        "receiptHandle": "rh-3",
+        "body": "{\"order_id\": \"o-tok-ana-0001\", \"customer_id\": \"c-1205\", \"total\": 37.0}",
+        "attributes": {
+          "ApproximateReceiveCount": "1"
+        },
+        "messageAttributes": {},
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:000000000000:shop-orders",
+        "awsRegion": "us-east-1"
+      },
+      {
+        "messageId": "m-4",
+        "receiptHandle": "rh-4",
+        "body": "{\"order_id\": \"tok-x\", \"total\": -1}",
+        "attributes": {
+          "ApproximateReceiveCount": "1"
+        },
+        "messageAttributes": {},
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:000000000000:shop-orders",
+        "awsRegion": "us-east-1"
+      }
+    ]
+  }
+]

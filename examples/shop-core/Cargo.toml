@@ -1,0 +1,21 @@
+[package]
+name = "shop-core"
+description = "Shared model and storage for the shop example: orders in DynamoDB and SQS, or in memory"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+aws-config.workspace = true
+aws-sdk-dynamodb.workspace = true
+aws-sdk-sqs.workspace = true
+lambda_runtime.workspace = true
+powertools-lambda = { workspace = true, features = ["logger", "parameters-ssm", "parameters-secrets", "idempotency-dynamodb", "feature-flags-appconfig", "validation"] }
+serde = { workspace = true }
+serde_json.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

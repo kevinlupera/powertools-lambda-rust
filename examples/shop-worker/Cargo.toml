@@ -1,0 +1,21 @@
+[package]
+name = "shop-worker"
+description = "Shop example, SQS worker: confirms orders with every Powertools utility"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+lambda_runtime = { workspace = true, features = ["tracing"] }
+powertools-lambda = { workspace = true, features = ["logger", "metrics", "tracer", "batch", "idempotency", "validation", "feature-flags"] }
+serde = { workspace = true }
+serde_json.workspace = true
+shop-core = { path = "../shop-core" }
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

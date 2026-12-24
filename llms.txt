@@ -73,6 +73,10 @@
 - Schema: `{"<flag>": {"default": v, "boolean_type": bool (default true), "rules": {"<rule>": {"when_match": v, "conditions": [{"action", "key", "value"}]}}}}`. Actions: EQUALS, NOT_EQUALS, KEY_GREATER_THAN_VALUE, KEY_GREATER_THAN_OR_EQUAL_VALUE, KEY_LESS_THAN_VALUE, KEY_LESS_THAN_OR_EQUAL_VALUE, STARTSWITH, ENDSWITH, KEY_IN_VALUE (IN), KEY_NOT_IN_VALUE (NOT_IN), VALUE_IN_KEY, VALUE_NOT_IN_KEY, ANY_IN_VALUE, ALL_IN_VALUE, NONE_IN_VALUE, MODULO_RANGE {BASE, START, END}, SCHEDULE_BETWEEN_TIME_RANGE {START, END, TIMEZONE}, SCHEDULE_BETWEEN_DATETIME_RANGE, SCHEDULE_BETWEEN_DAYS_OF_WEEK {DAYS, TIMEZONE}.
 - Pure evaluation: `Features::parse(&doc)?` and `evaluate_feature(&feature, &ctx, now)`.
 
+## Full example
+
+- `examples/shop-api` (HTTP API) and `examples/shop-worker` (SQS) use every utility together; shared code in `examples/shop-core` (`Shop::from_env`, enum stores implementing `PersistenceStore` and `ParameterStore`, schemas and flags in `config/`). Guide: `examples/shop-core/README.md`.
+
 ## Output
 
 One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, ms, UTC), `service`, `cold_start`, `function_name`, `function_memory_size`, `function_arn`, `function_request_id`, `xray_trace_id`, then event and span fields.
