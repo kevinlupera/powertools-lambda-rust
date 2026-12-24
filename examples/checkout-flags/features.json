@@ -1,0 +1,47 @@
+{
+  "new_checkout": {
+    "default": false,
+    "rules": {
+      "internal testers always": {
+        "when_match": true,
+        "conditions": [{"action": "ENDSWITH", "key": "email", "value": "@example.com"}]
+      },
+      "20 percent of users": {
+        "when_match": true,
+        "conditions": [{"action": "MODULO_RANGE", "key": "user_id", "value": {"BASE": 100, "START": 0, "END": 19}}]
+      }
+    }
+  },
+  "premium_features": {
+    "boolean_type": false,
+    "default": [],
+    "rules": {
+      "premium customers": {
+        "when_match": ["no_ads", "priority_support"],
+        "conditions": [{"action": "EQUALS", "key": "tier", "value": "premium"}]
+      }
+    }
+  },
+  "shipping_discount": {
+    "boolean_type": false,
+    "default": 0,
+    "rules": {
+      "Andean countries on weekends": {
+        "when_match": 15,
+        "conditions": [
+          {"action": "KEY_IN_VALUE", "key": "country", "value": ["EC", "CO", "PE", "BO"]},
+          {"action": "SCHEDULE_BETWEEN_DAYS_OF_WEEK", "key": "CURRENT_DAY_OF_WEEK", "value": {"DAYS": ["SATURDAY", "SUNDAY"], "TIMEZONE": "America/Guayaquil"}}
+        ]
+      }
+    }
+  },
+  "holiday_banner": {
+    "default": false,
+    "rules": {
+      "holiday season": {
+        "when_match": true,
+        "conditions": [{"action": "SCHEDULE_BETWEEN_DATETIME_RANGE", "key": "CURRENT_DATETIME", "value": {"START": "2026-12-20T00:00:00", "END": "2027-01-06T23:59:59", "TIMEZONE": "America/Guayaquil"}}]
+      }
+    }
+  }
+}

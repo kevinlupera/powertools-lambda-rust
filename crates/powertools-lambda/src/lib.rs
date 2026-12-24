@@ -16,6 +16,7 @@
 //! | `parameters` | [`parameters`]: cached values from SSM, Secrets Manager, AppConfig, DynamoDB | available |
 //! | `batch` | [`batch`]: partial batch responses for SQS, Kinesis and DynamoDB Streams | available |
 //! | `validation` | [`validation`]: JSON Schema validation of events and responses | available |
+//! | `feature-flags` | [`feature_flags`]: rule-based feature flags from AppConfig | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -92,4 +93,11 @@ pub mod batch {
 #[cfg(feature = "validation")]
 pub mod validation {
     pub use powertools_validation::*;
+}
+
+/// Feature flags with rules, from AppConfig or any parameter store. Enabled by the
+/// `feature-flags` feature (`feature-flags-appconfig` for AppConfig).
+#[cfg(feature = "feature-flags")]
+pub mod feature_flags {
+    pub use powertools_feature_flags::*;
 }

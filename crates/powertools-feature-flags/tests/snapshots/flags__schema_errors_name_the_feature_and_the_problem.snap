@@ -1,0 +1,14 @@
+---
+source: crates/powertools-feature-flags/tests/flags.rs
+expression: messages
+---
+[
+  "invalid feature flags schema in a: a feature needs a default",
+  "invalid feature flags schema in a: a boolean feature needs a true or false default",
+  "invalid feature flags schema in a: rule r needs a list of conditions",
+  "invalid feature flags schema in a: unknown action LIKE",
+  "invalid feature flags schema in a: MODULO_RANGE needs whole numbers BASE (not 0), START and END",
+  "invalid feature flags schema in a: unknown time zone \"Mars/Olympus\"",
+  "invalid feature flags schema in a: rule r needs a list of conditions",
+  "invalid feature flags schema in (document): the feature flags document must be a JSON object"
+]

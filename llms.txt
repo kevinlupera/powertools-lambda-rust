@@ -1,6 +1,6 @@
 # powertools-lambda (Rust)
 
-> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF, AWS X-Ray tracing from `tracing` spans, idempotency with DynamoDB, REST routing for API Gateway, ALB and Function URLs, cached parameters from SSM, Secrets Manager, AppConfig and DynamoDB, partial batch responses for SQS, Kinesis and DynamoDB Streams, and JSON Schema validation with envelopes. Planned: feature flags.
+> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF, AWS X-Ray tracing from `tracing` spans, idempotency with DynamoDB, REST routing for API Gateway, ALB and Function URLs, cached parameters from SSM, Secrets Manager, AppConfig and DynamoDB, partial batch responses for SQS, Kinesis and DynamoDB Streams, JSON Schema validation with envelopes, and rule-based feature flags from AppConfig.
 
 ## Use it in a function
 
@@ -66,6 +66,13 @@
 - `ValidationLayer::new().inbound(validator).outbound(validator)` around a `LambdaEvent<T: Serialize>` service with a `Serialize` response.
 - `powertools_lambda::KeyPath` (JMESPath subset in `powertools-common`): paths, `[n]`, `[*]`, multi-selects, `|`, `@`, `powertools_json`, `powertools_base64`, `powertools_base64_gzip`.
 
+## Feature Flags
+
+- Features `feature-flags` (`feature-flags-appconfig` for AppConfig). `let flags = FeatureFlags::new(Provider::new(AppConfigStore::from_env("prod").await), "features");` (`.with_envelope("features")?` optional).
+- `flags.evaluate(name, &context_json, default_json).await` → `Value`; `evaluate_bool`, `evaluate_as::<T>`, `enabled_features(&ctx)`, `configuration()` → `Features`, `raw_configuration()`.
+- Schema: `{"<flag>": {"default": v, "boolean_type": bool (default true), "rules": {"<rule>": {"when_match": v, "conditions": [{"action", "key", "value"}]}}}}`. Actions: EQUALS, NOT_EQUALS, KEY_GREATER_THAN_VALUE, KEY_GREATER_THAN_OR_EQUAL_VALUE, KEY_LESS_THAN_VALUE, KEY_LESS_THAN_OR_EQUAL_VALUE, STARTSWITH, ENDSWITH, KEY_IN_VALUE (IN), KEY_NOT_IN_VALUE (NOT_IN), VALUE_IN_KEY, VALUE_NOT_IN_KEY, ANY_IN_VALUE, ALL_IN_VALUE, NONE_IN_VALUE, MODULO_RANGE {BASE, START, END}, SCHEDULE_BETWEEN_TIME_RANGE {START, END, TIMEZONE}, SCHEDULE_BETWEEN_DATETIME_RANGE, SCHEDULE_BETWEEN_DAYS_OF_WEEK {DAYS, TIMEZONE}.
+- Pure evaluation: `Features::parse(&doc)?` and `evaluate_feature(&feature, &ctx, now)`.
+
 ## Output
 
 One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, ms, UTC), `service`, `cold_start`, `function_name`, `function_memory_size`, `function_arn`, `function_request_id`, `xray_trace_id`, then event and span fields.
@@ -86,6 +93,7 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - `powertools_lambda::parameters::{Provider, GetOptions, ParameterStore, FetchOptions, MemoryStore, ParametersError, SsmStore, SecretsStore, AppConfigStore, DynamoDbStore}`.
 - `powertools_lambda::batch::{BatchProcessor, SqsFifoProcessor, BatchResponse, BatchItemFailure, BatchError, BatchRecord, SqsEvent, SqsRecord, KinesisEvent, KinesisRecord, KinesisData, DynamoDbEvent, DynamoDbRecord, DynamoDbChange}`.
 - `powertools_lambda::validation::{Schema, Validator, ValidationLayer, ValidationService, SchemaValidationError, ValidationError, envelopes}`.
+- `powertools_lambda::feature_flags::{FeatureFlags, Features, Feature, Rule, Condition, Action, FeatureFlagsError, evaluate_feature, AppConfigStore}`.
 - `powertools_lambda::idempotency::{Idempotency, IdempotencyConfig, IdempotencyLayer, IdempotencyError, RunError, KeyPath, MemoryStore, DynamoDbStore, PersistenceStore, DataRecord, Status, hash_payload, python_json}`.
 
 ## Files
@@ -100,4 +108,5 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - skills/powertools-rust-parameters/SKILL.md: read cached settings and secrets in a Rust Lambda
 - skills/powertools-rust-batch/SKILL.md: process SQS, Kinesis or DynamoDB Streams batches with partial failures
 - skills/powertools-rust-validation/SKILL.md: validate events and responses with JSON Schema
+- skills/powertools-rust-feature-flags/SKILL.md: add feature flags, rollouts and schedules from AppConfig
 - examples/hello-logger: runnable example (`scripts/run-example.sh`)

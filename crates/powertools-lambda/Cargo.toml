@@ -13,6 +13,8 @@ categories.workspace = true
 [features]
 default = ["logger"]
 logger = ["dep:powertools-logger"]
+feature-flags = ["dep:powertools-feature-flags"]
+feature-flags-appconfig = ["feature-flags", "powertools-feature-flags/appconfig"]
 validation = ["dep:powertools-validation"]
 batch = ["dep:powertools-batch"]
 parameters = ["dep:powertools-parameters"]
@@ -29,6 +31,7 @@ metrics = ["dep:powertools-metrics"]
 [dependencies]
 powertools-common.workspace = true
 powertools-logger = { workspace = true, optional = true }
+powertools-feature-flags = { workspace = true, optional = true }
 powertools-validation = { workspace = true, optional = true }
 powertools-batch = { workspace = true, optional = true }
 powertools-parameters = { workspace = true, optional = true }

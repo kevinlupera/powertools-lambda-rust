@@ -1,0 +1,5 @@
+[
+  {"user_id": 1205, "email": "ana@shop.ec", "tier": "premium", "country": "EC"},
+  {"user_id": 1250, "email": "luis@shop.co", "tier": "free", "country": "CO"},
+  {"user_id": 1999, "email": "qa@example.com", "tier": "free", "country": "US"}
+]

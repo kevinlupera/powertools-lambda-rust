@@ -22,8 +22,8 @@ TypeScript, Java and .NET, the Rust way:
 
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
 AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler (available) →
-Parameters (available) → Batch (available) → Validation (available) → Feature Flags. Next
-ideas: data masking and streaming.
+Parameters (available) → Batch (available) → Validation (available) → Feature Flags
+(available). Next ideas: data masking and streaming.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -41,7 +41,7 @@ or speaking for the official Powertools projects.
 | Parameters (SSM, Secrets Manager, AppConfig, DynamoDB) | `powertools-parameters` | 0.1.0, ready to try |
 | Batch (SQS, Kinesis, DynamoDB Streams) | `powertools-batch` | 0.1.0, ready to try |
 | Validation (JSON Schema, envelopes) | `powertools-validation` | 0.1.0, ready to try |
-| Feature Flags | | next |
+| Feature Flags (AppConfig, rules, rollouts, schedules) | `powertools-feature-flags` | 0.1.0, ready to try |
 
 ## Logger
 
@@ -372,6 +372,57 @@ let service = ServiceBuilder::new()
 
 A full example is in `examples/orders-validation`.
 
+## Feature Flags
+
+Turn features on per customer, percentage or schedule from an AppConfig document, with the
+same schema as Powertools, so one document can drive Python, TypeScript and Rust functions.
+
+```rust,ignore
+use powertools_lambda::feature_flags::{AppConfigStore, FeatureFlags};
+use powertools_lambda::parameters::Provider;
+
+// Once: application = POWERTOOLS_SERVICE_NAME, environment "prod", profile "features".
+let flags = FeatureFlags::new(Provider::new(AppConfigStore::from_env("prod").await), "features");
+
+// Per request:
+let context = json!({"user_id": 1205, "tier": "premium", "country": "EC"});
+let new_checkout = flags.evaluate_bool("new_checkout", &context, false).await;
+let perks: Vec<String> = flags.evaluate_as("premium_features", &context, Vec::new()).await;
+let enabled = flags.enabled_features(&context).await; // every boolean flag that is on
+```
+
+```json
+{
+  "new_checkout": {
+    "default": false,
+    "rules": {
+      "20 percent of users": {
+        "when_match": true,
+        "conditions": [{"action": "MODULO_RANGE", "key": "user_id", "value": {"BASE": 100, "START": 0, "END": 19}}]
+      }
+    }
+  }
+}
+```
+
+- All 19 condition actions: `EQUALS`, `NOT_EQUALS`, `KEY_GREATER_THAN_VALUE`,
+  `KEY_GREATER_THAN_OR_EQUAL_VALUE`, `KEY_LESS_THAN_VALUE`, `KEY_LESS_THAN_OR_EQUAL_VALUE`,
+  `STARTSWITH`, `ENDSWITH`, `KEY_IN_VALUE`, `KEY_NOT_IN_VALUE`, `VALUE_IN_KEY`,
+  `VALUE_NOT_IN_KEY`, `ANY_IN_VALUE`, `ALL_IN_VALUE`, `NONE_IN_VALUE`, `MODULO_RANGE`,
+  `SCHEDULE_BETWEEN_TIME_RANGE` (also across midnight), `SCHEDULE_BETWEEN_DATETIME_RANGE` and
+  `SCHEDULE_BETWEEN_DAYS_OF_WEEK`, with any IANA `TIMEZONE`. `IN` and `NOT_IN` still work.
+- Rules run in document order; the first whose conditions all match wins. A missing context
+  key, or values that cannot be compared, never match.
+- Non-boolean flags (`"boolean_type": false`) return any JSON value; `evaluate_as` reads it as
+  your type.
+- The document is checked against the schema before use. When the store fails, the schema is
+  wrong or the flag does not exist, `evaluate` returns your default, like Powertools.
+- `with_envelope("features")` reads flags from part of a larger document. Flags are cached for
+  `POWERTOOLS_PARAMETERS_MAX_AGE` (5 s), and any parameters store works: AppConfig (feature
+  `feature-flags-appconfig`), SSM, DynamoDB or your own.
+
+A full example is in `examples/checkout-flags`.
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -418,6 +469,7 @@ crates/
   powertools-parameters/  cached SSM, Secrets Manager, AppConfig and DynamoDB values
   powertools-batch/    partial batch responses for SQS, Kinesis and DynamoDB Streams
   powertools-validation/  JSON Schema validation with envelopes
+  powertools-feature-flags/  rule-based feature flags from AppConfig
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
@@ -427,6 +479,7 @@ examples/
   config-parameters/   settings from SSM, Secrets Manager and AppConfig (needs AWS or Floci)
   orders-batch/        SQS batch with partial failures
   orders-validation/   EventBridge events and responses checked with JSON Schema
+  checkout-flags/      checkout options from feature flags (AppConfig or bundled JSON)
 scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo

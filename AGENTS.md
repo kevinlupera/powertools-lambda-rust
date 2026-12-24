@@ -13,7 +13,7 @@ project works.
 A community toolkit for AWS Lambda functions written in Rust, inspired by Powertools for AWS
 Lambda. It is not an AWS project. Today it ships a structured JSON logger, metrics (EMF), an
 AWS X-Ray tracer, idempotency with DynamoDB, a REST event handler, cached parameters, batch
-processing with partial failures and JSON Schema validation; feature flags come next.
+processing with partial failures, JSON Schema validation and feature flags.
 
 The north star: a Rust Lambda that uses this crate produces the same log keys, environment
 variables and behavior as a Python or TypeScript Lambda that uses Powertools, through APIs
@@ -32,8 +32,9 @@ that feel native in Rust (`tracing`, tower layers, `Drop`), not ported decorator
 | `crates/powertools-parameters` | `Provider` (cache, JSON), `ParameterStore` with `MemoryStore` and the AWS sources (features `ssm`, `secrets`, `appconfig`, `dynamodb`) |
 | `crates/powertools-batch` | `BatchProcessor`, `SqsFifoProcessor`, SQS, Kinesis and DynamoDB Streams record types, `BatchResponse` |
 | `crates/powertools-validation` | `Schema` (compiled JSON Schema), `Validator` (schema plus envelope), `ValidationLayer`, `envelopes` |
+| `crates/powertools-feature-flags` | `Features` (schema check), `evaluate_feature` (rules and the 19 actions), `FeatureFlags` (store, cache, envelope) |
 | `crates/powertools-lambda` | Umbrella crate. One cargo feature per utility. Users depend on this one |
-| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer`, `examples/orders-idempotency`, `examples/todos-api`, `examples/config-parameters`, `examples/orders-batch`, `examples/orders-validation` | Real Lambda functions, runnable locally |
+| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer`, `examples/orders-idempotency`, `examples/todos-api`, `examples/config-parameters`, `examples/orders-batch`, `examples/orders-validation`, `examples/checkout-flags` | Real Lambda functions, runnable locally |
 | `scripts/` | Commands agents and humans run (see below) |
 | `skills/` | Agent skills for people who **use** the crate in their own functions |
 | `.claude/skills/` | Agent skills for people who **work on** this repository |
