@@ -32,8 +32,11 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --quiet
 step "Guardrail hooks still block what they must"
 python3 -I scripts/test_guardrails.py >/dev/null
 
-step "End to end: example against a fake Lambda Runtime API, plus log contract"
-bash scripts/run-example.sh >/dev/null
+step "End to end: every example against a fake Lambda Runtime API, plus log and EMF contract"
+for events in examples/*/events.json; do
+  example="$(basename "$(dirname "$events")")"
+  bash scripts/run-example.sh "$example" >/dev/null
+done
 
 if rustup toolchain list 2>/dev/null | grep -q '^1\.85'; then
   step "MSRV 1.85 (library and example)"

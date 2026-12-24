@@ -13,10 +13,12 @@ categories.workspace = true
 [features]
 default = ["logger"]
 logger = ["dep:powertools-logger"]
+metrics = ["dep:powertools-metrics"]
 
 [dependencies]
 powertools-common.workspace = true
 powertools-logger = { workspace = true, optional = true }
+powertools-metrics = { workspace = true, optional = true }
 
 [package.metadata.docs.rs]
 all-features = true

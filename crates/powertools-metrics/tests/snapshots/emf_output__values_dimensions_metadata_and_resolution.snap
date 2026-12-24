@@ -1,0 +1,43 @@
+---
+source: crates/powertools-metrics/tests/emf_output.rs
+expression: buffer.documents()
+---
+[
+  {
+    "_aws": {
+      "Timestamp": 1798000200000,
+      "CloudWatchMetrics": [
+        {
+          "Namespace": "ServerlessAirline",
+          "Dimensions": [
+            [
+              "service",
+              "environment"
+            ]
+          ],
+          "Metrics": [
+            {
+              "Name": "TurbineReads",
+              "Unit": "Count"
+            },
+            {
+              "Name": "Latency",
+              "Unit": "Milliseconds",
+              "StorageResolution": 1
+            }
+          ]
+        }
+      ]
+    },
+    "service": "booking",
+    "environment": "prod",
+    "booking_id": "b-123",
+    "TurbineReads": [
+      1.0,
+      8.0
+    ],
+    "Latency": [
+      12.5
+    ]
+  }
+]

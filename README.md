@@ -20,8 +20,8 @@ TypeScript, Java and .NET, the Rust way:
    guide), with deterministic guardrails (lints, tests, contract checks, hooks, CI) so neither
    people nor agents can merge something that breaks users.
 
-Roadmap: Logger (available) → Metrics with Embedded Metric Format → Tracer with OpenTelemetry and
-X-Ray → Parameters → Batch → Idempotency.
+Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
+OpenTelemetry and X-Ray → Parameters → Batch → Idempotency.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -32,7 +32,7 @@ or speaking for the official Powertools projects.
 | --- | --- | --- |
 | Logger | `powertools-logger` | 0.1.0, ready to try |
 | Invocation context and cold start | `powertools-common` | 0.1.0, ready to try |
-| Metrics (Embedded Metric Format) | `powertools-metrics` | planned |
+| Metrics (Embedded Metric Format) | `powertools-metrics` | 0.1.0, ready to try |
 | Tracer (OpenTelemetry and X-Ray) | `powertools-tracer` | planned |
 | Parameters, Batch, Idempotency | | later |
 
@@ -69,6 +69,52 @@ async fn main() -> Result<(), Error> {
 | --- | --- | --- |
 | `POWERTOOLS_SERVICE_NAME` | Value of the `service` key | `service_undefined` |
 | `POWERTOOLS_LOG_LEVEL` | Minimum level written | `AWS_LAMBDA_LOG_LEVEL`, then `INFO` |
+
+Logs from the runtime, HTTP, TLS and AWS SDK crates stay at `WARN` even when the function logs at
+`DEBUG`; change that with `Logger::with_library_level`.
+
+## Metrics
+
+Record CloudWatch custom metrics with no API calls: they are written to standard output in
+[Embedded Metric Format](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format_Specification.html)
+after each invocation, with the same output as Powertools.
+
+```rust,no_run
+use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
+use powertools_lambda::{PowertoolsLayer, metrics::{Metrics, Unit}};
+use serde_json::Value;
+
+#[tokio::main]
+async fn main() -> Result<(), Error> {
+    let metrics = Metrics::from_env()?.with_cold_start_metric(true);
+    let recorder = metrics.clone();
+    let service = ServiceBuilder::new()
+        .layer(PowertoolsLayer::new().with_hook(metrics)) // flushes after every invocation
+        .service_fn(move |event: LambdaEvent<Value>| {
+            let metrics = recorder.clone();
+            async move {
+                metrics.add_metric("SuccessfulBooking", 1.0, Unit::Count)?;
+                Ok::<_, Error>(event.payload)
+            }
+        });
+    lambda_runtime::run(service).await
+}
+```
+
+```json
+{"_aws":{"Timestamp":1798000200000,"CloudWatchMetrics":[{"Namespace":"ServerlessAirline","Dimensions":[["service"]],"Metrics":[{"Name":"SuccessfulBooking","Unit":"Count"}]}]},"service":"booking","SuccessfulBooking":[1.0]}
+```
+
+| Environment variable | Meaning | Default |
+| --- | --- | --- |
+| `POWERTOOLS_METRICS_NAMESPACE` | CloudWatch namespace | required |
+| `POWERTOOLS_SERVICE_NAME` | `service` dimension on every metric | none |
+| `POWERTOOLS_METRICS_FUNCTION_NAME` | `function_name` dimension of the `ColdStart` metric | the function's name |
+| `POWERTOOLS_METRICS_DISABLED` | `true` writes nothing | `false` |
+
+Also: dimensions (`add_dimension`, `set_default_dimension`), metadata, high-resolution metrics,
+`single_metric`, and the EMF limits (100 metrics and 100 values per document, 30 dimensions)
+handled for you. A full example is in `examples/orders-metrics`.
 
 ## Built for coding agents
 
@@ -109,8 +155,10 @@ crates/
   powertools-lambda/   umbrella crate, one cargo feature per utility
   powertools-common/   configuration, cold start, PowertoolsLayer
   powertools-logger/   JSON logger (a tracing-subscriber Layer)
+  powertools-metrics/  CloudWatch metrics in Embedded Metric Format
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
+  orders-metrics/      logger and metrics together
 scripts/               check.sh, run-example.sh, new-utility.sh, mock_runtime_api.py
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo

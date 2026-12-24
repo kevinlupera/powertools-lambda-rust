@@ -7,14 +7,18 @@
 //! - [`PowertoolsLayer`]: a [tower](https://docs.rs/tower) layer that wraps your handler and opens
 //!   a `powertools` tracing span with the invocation context, so loggers, tracers and metrics
 //!   can read it.
+//! - [`InvocationHook`]: code that utilities run before and after each invocation, registered
+//!   with [`PowertoolsLayer::with_hook`].
 //!
 //! Most users should depend on the `powertools-lambda` crate instead of this one.
 
 mod cold_start;
 mod config;
+mod hooks;
 mod layer;
 pub mod xray;
 
 pub use cold_start::ColdStart;
 pub use config::{DEFAULT_SERVICE_NAME, ServiceConfig};
-pub use layer::{POWERTOOLS_SPAN_NAME, PowertoolsLayer, PowertoolsService};
+pub use hooks::{Invocation, InvocationHook};
+pub use layer::{POWERTOOLS_SPAN_NAME, PowertoolsFuture, PowertoolsLayer, PowertoolsService};

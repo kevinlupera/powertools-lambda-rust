@@ -1,0 +1,83 @@
+---
+source: crates/powertools-metrics/tests/emf_output.rs
+expression: buffer.documents()
+---
+[
+  {
+    "_aws": {
+      "Timestamp": 1798000200000,
+      "CloudWatchMetrics": [
+        {
+          "Namespace": "ServerlessAirline",
+          "Dimensions": [
+            [
+              "function_name",
+              "service"
+            ]
+          ],
+          "Metrics": [
+            {
+              "Name": "ColdStart",
+              "Unit": "Count"
+            }
+          ]
+        }
+      ]
+    },
+    "function_name": "booking-fn",
+    "service": "booking",
+    "ColdStart": [
+      1.0
+    ]
+  },
+  {
+    "_aws": {
+      "Timestamp": 1798000200000,
+      "CloudWatchMetrics": [
+        {
+          "Namespace": "ServerlessAirline",
+          "Dimensions": [
+            [
+              "service"
+            ]
+          ],
+          "Metrics": [
+            {
+              "Name": "Amount",
+              "Unit": "None"
+            }
+          ]
+        }
+      ]
+    },
+    "service": "booking",
+    "Amount": [
+      10.0
+    ]
+  },
+  {
+    "_aws": {
+      "Timestamp": 1798000200000,
+      "CloudWatchMetrics": [
+        {
+          "Namespace": "ServerlessAirline",
+          "Dimensions": [
+            [
+              "service"
+            ]
+          ],
+          "Metrics": [
+            {
+              "Name": "Amount",
+              "Unit": "None"
+            }
+          ]
+        }
+      ]
+    },
+    "service": "booking",
+    "Amount": [
+      20.0
+    ]
+  }
+]

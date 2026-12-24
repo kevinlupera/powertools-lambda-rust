@@ -14,6 +14,7 @@ lambda_runtime.workspace = true
 tower-layer.workspace = true
 tower-service.workspace = true
 tracing.workspace = true
+pin-project-lite.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

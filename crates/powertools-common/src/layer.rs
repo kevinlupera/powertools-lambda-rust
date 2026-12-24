@@ -1,13 +1,19 @@
-use std::task::{Context as TaskContext, Poll};
+use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::task::{Context as TaskContext, Poll, ready};
 
 use lambda_runtime::LambdaEvent;
+use pin_project_lite::pin_project;
 use tower_layer::Layer;
 use tower_service::Service;
-use tracing::Instrument;
-use tracing::instrument::Instrumented;
 
 use crate::ColdStart;
+use crate::hooks::{Invocation, InvocationHook};
 use crate::xray::root_trace_id;
+
+type Hooks = Arc<[Arc<dyn InvocationHook>]>;
 
 /// Name of the span that [`PowertoolsLayer`] opens around every invocation.
 pub const POWERTOOLS_SPAN_NAME: &str = "powertools";
@@ -39,9 +45,19 @@ pub const POWERTOOLS_SPAN_NAME: &str = "powertools";
 /// lambda_runtime::run(service).await
 /// # }
 /// ```
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct PowertoolsLayer {
     cold_start: ColdStart,
+    hooks: Vec<Arc<dyn InvocationHook>>,
+}
+
+impl fmt::Debug for PowertoolsLayer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PowertoolsLayer")
+            .field("cold_start", &self.cold_start)
+            .field("hooks", &self.hooks.len())
+            .finish()
+    }
 }
 
 impl PowertoolsLayer {
@@ -54,7 +70,18 @@ impl PowertoolsLayer {
     /// Creates a layer that shares `cold_start` with other components.
     #[must_use]
     pub fn with_cold_start(cold_start: ColdStart) -> Self {
-        Self { cold_start }
+        Self {
+            cold_start,
+            hooks: Vec::new(),
+        }
+    }
+
+    /// Runs `hook` around every invocation, in the order hooks were added. This is how
+    /// utilities such as metrics plug in.
+    #[must_use]
+    pub fn with_hook(mut self, hook: impl InvocationHook) -> Self {
+        self.hooks.push(Arc::new(hook));
+        self
     }
 }
 
@@ -65,15 +92,27 @@ impl<S> Layer<S> for PowertoolsLayer {
         PowertoolsService {
             inner,
             cold_start: self.cold_start.clone(),
+            hooks: self.hooks.clone().into(),
         }
     }
 }
 
 /// The service produced by [`PowertoolsLayer`].
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct PowertoolsService<S> {
     inner: S,
     cold_start: ColdStart,
+    hooks: Hooks,
+}
+
+impl<S: fmt::Debug> fmt::Debug for PowertoolsService<S> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PowertoolsService")
+            .field("inner", &self.inner)
+            .field("cold_start", &self.cold_start)
+            .field("hooks", &self.hooks.len())
+            .finish()
+    }
 }
 
 impl<S, T> Service<LambdaEvent<T>> for PowertoolsService<S>
@@ -82,15 +121,66 @@ where
 {
     type Response = S::Response;
     type Error = S::Error;
-    type Future = Instrumented<S::Future>;
+    type Future = PowertoolsFuture<S::Future>;
 
     fn poll_ready(&mut self, cx: &mut TaskContext<'_>) -> Poll<Result<(), Self::Error>> {
         self.inner.poll_ready(cx)
     }
 
     fn call(&mut self, event: LambdaEvent<T>) -> Self::Future {
-        let span = invocation_span(&event.context, self.cold_start.take());
-        self.inner.call(event).instrument(span)
+        let cold_start = self.cold_start.take();
+        let ctx = &event.context;
+        let span = invocation_span(ctx, cold_start);
+        let invocation = Invocation::new(
+            cold_start,
+            ctx.env_config.function_name.clone(),
+            ctx.request_id.clone(),
+            ctx.invoked_function_arn.clone(),
+        );
+        {
+            let _entered = span.enter();
+            for hook in self.hooks.iter() {
+                hook.on_start(&invocation);
+            }
+        }
+        let inner = {
+            let _entered = span.enter();
+            self.inner.call(event)
+        };
+        PowertoolsFuture {
+            inner,
+            span,
+            hooks: Arc::clone(&self.hooks),
+            invocation: Some(invocation),
+        }
+    }
+}
+
+pin_project! {
+    /// Future returned by [`PowertoolsService`]: runs the handler inside the `powertools`
+    /// span, then the `on_end` hooks.
+    pub struct PowertoolsFuture<F> {
+        #[pin]
+        inner: F,
+        span: tracing::Span,
+        hooks: Hooks,
+        invocation: Option<Invocation>,
+    }
+}
+
+impl<F: Future> Future for PowertoolsFuture<F> {
+    type Output = F::Output;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<Self::Output> {
+        let this = self.project();
+        let _entered = this.span.enter();
+        let output = ready!(this.inner.poll(cx));
+        if let Some(invocation) = this.invocation.take() {
+            for hook in this.hooks.iter() {
+                hook.on_end(&invocation);
+            }
+        }
+        Poll::Ready(output)
     }
 }
 
@@ -118,6 +208,46 @@ mod tests {
     use tower_service::Service;
 
     use super::*;
+
+    #[derive(Default)]
+    struct Recorder(std::sync::Mutex<Vec<String>>);
+
+    impl InvocationHook for Recorder {
+        fn on_start(&self, invocation: &Invocation) {
+            if let Ok(mut events) = self.0.lock() {
+                events.push(format!("start cold={}", invocation.cold_start));
+            }
+        }
+
+        fn on_end(&self, invocation: &Invocation) {
+            if let Ok(mut events) = self.0.lock() {
+                events.push(format!("end {}", invocation.request_id));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn hooks_run_around_every_invocation_even_on_error() {
+        let recorder = std::sync::Arc::new(Recorder::default());
+        let layer = PowertoolsLayer::new().with_hook(std::sync::Arc::clone(&recorder));
+        let mut service = layer.layer(service_fn(|event: LambdaEvent<u8>| async move {
+            if event.payload == 0 {
+                Err("boom")
+            } else {
+                Ok(event.payload)
+            }
+        }));
+        for (payload, request_id) in [(1_u8, "a"), (0, "b")] {
+            let mut ctx = lambda_runtime::Context::default();
+            ctx.request_id = request_id.into();
+            let _ = service.call(LambdaEvent::new(payload, ctx)).await;
+        }
+        let events = recorder.0.lock().map(|e| e.clone()).unwrap_or_default();
+        assert_eq!(
+            events,
+            vec!["start cold=true", "end a", "start cold=false", "end b"]
+        );
+    }
 
     #[tokio::test]
     async fn only_the_first_invocation_is_cold() {

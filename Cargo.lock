@@ -564,6 +564,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "orders-metrics"
+version = "0.1.0"
+dependencies = [
+ "lambda_runtime",
+ "powertools-lambda",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "pest"
 version = "2.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -662,6 +674,7 @@ name = "powertools-common"
 version = "0.1.0"
 dependencies = [
  "lambda_runtime",
+ "pin-project-lite",
  "proptest",
  "serde_json",
  "tokio",
@@ -677,6 +690,7 @@ dependencies = [
  "lambda_runtime",
  "powertools-common",
  "powertools-logger",
+ "powertools-metrics",
  "serde_json",
  "tokio",
  "tracing",
@@ -698,6 +712,23 @@ dependencies = [
  "tower-service",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "powertools-metrics"
+version = "0.1.0"
+dependencies = [
+ "insta",
+ "jiff",
+ "lambda_runtime",
+ "powertools-common",
+ "proptest",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tower-layer",
+ "tower-service",
+ "tracing",
 ]
 
 [[package]]

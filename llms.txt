@@ -1,6 +1,6 @@
 # powertools-lambda (Rust)
 
-> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys. Planned: metrics (EMF), tracer (OpenTelemetry/X-Ray), parameters, batch, idempotency.
+> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys and CloudWatch metrics in EMF. Planned: tracer (OpenTelemetry/X-Ray), parameters, batch, idempotency.
 
 ## Use it in a function
 
@@ -9,6 +9,14 @@
 - Wrap the handler: `lambda_runtime::tower::ServiceBuilder::new().layer(powertools_lambda::PowertoolsLayer::new()).service_fn(handler)`, then `lambda_runtime::run(service).await`.
 - Log with `tracing` macros and fields: `tracing::info!(order_id = %id, "processing order");`
 - Env vars: `POWERTOOLS_SERVICE_NAME` (default `service_undefined`), `POWERTOOLS_LOG_LEVEL` (then `AWS_LAMBDA_LOG_LEVEL`, then `INFO`).
+
+## Metrics
+
+- Enable feature `metrics`. `let metrics = powertools_lambda::metrics::Metrics::from_env()?.with_cold_start_metric(true);`
+- Register for flushing: `PowertoolsLayer::new().with_hook(metrics.clone())`; record from the handler with a clone: `metrics.add_metric("Name", 1.0, Unit::Count)?`.
+- Also `add_metric_with_resolution`, `add_dimension`, `set_default_dimension`, `clear_default_dimensions`, `add_metadata`, `single_metric`, `flush`.
+- Env vars: `POWERTOOLS_METRICS_NAMESPACE` (required), `POWERTOOLS_SERVICE_NAME`, `POWERTOOLS_METRICS_FUNCTION_NAME`, `POWERTOOLS_METRICS_DISABLED`.
+- Limits: 100 metrics and 100 values per document (flushed early), 30 dimensions including `service`, printable ASCII names.
 
 ## Output
 
@@ -21,11 +29,14 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - `powertools_lambda::ServiceConfig`: `from_env`, `from_lookup`.
 - `powertools_lambda::logger::Logger`: `from_env`, `from_lookup`, `with_service`, `with_level`, `into_layer`, `init`.
 - `powertools_lambda::logger::PowertoolsJsonLayer`: `new(service)`, `with_writer`, `with_clock`.
-- `powertools_lambda::logger::parse_level`, `LevelFilter`, `Clock`, `SystemClock`.
+- `powertools_lambda::logger::parse_level`, `LevelFilter`, `Clock`, `SystemClock`, `LIBRARY_TARGETS`, `Logger::with_library_level`.
+- `powertools_lambda::InvocationHook` / `Invocation`: run code before and after each invocation (`PowertoolsLayer::with_hook`).
+- `powertools_lambda::metrics::{Metrics, Unit, Resolution, MetricsError}`.
 
 ## Files
 
 - AGENTS.md: rules, commands, guardrails and definition of done for contributors and agents
 - skills/powertools-rust-logging/SKILL.md: add logging to an existing Rust Lambda
 - skills/powertools-rust-new-function/SKILL.md: scaffold a new Rust Lambda with Powertools
+- skills/powertools-rust-metrics/SKILL.md: add CloudWatch metrics to a Rust Lambda
 - examples/hello-logger: runnable example (`scripts/run-example.sh`)

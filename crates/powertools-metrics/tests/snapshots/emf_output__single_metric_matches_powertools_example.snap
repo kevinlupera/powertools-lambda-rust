@@ -1,0 +1,31 @@
+---
+source: crates/powertools-metrics/tests/emf_output.rs
+expression: buffer.documents()
+---
+[
+  {
+    "_aws": {
+      "Timestamp": 1798000200000,
+      "CloudWatchMetrics": [
+        {
+          "Namespace": "ServerlessAirline",
+          "Dimensions": [
+            [
+              "service"
+            ]
+          ],
+          "Metrics": [
+            {
+              "Name": "SuccessfulBooking",
+              "Unit": "Count"
+            }
+          ]
+        }
+      ]
+    },
+    "service": "booking",
+    "SuccessfulBooking": [
+      1.0
+    ]
+  }
+]

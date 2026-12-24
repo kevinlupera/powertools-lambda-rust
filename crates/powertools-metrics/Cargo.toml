@@ -1,0 +1,28 @@
+[package]
+name = "powertools-metrics"
+description = "CloudWatch custom metrics for AWS Lambda in Rust through the Embedded Metric Format, compatible with Powertools for AWS Lambda"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+powertools-common.workspace = true
+thiserror.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+lambda_runtime.workspace = true
+tokio.workspace = true
+tower-layer.workspace = true
+tower-service.workspace = true
+
+[lints]
+workspace = true

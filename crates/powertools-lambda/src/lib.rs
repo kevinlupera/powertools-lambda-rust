@@ -9,7 +9,7 @@
 //! | Feature | Utility | Status |
 //! | --- | --- | --- |
 //! | `logger` (default) | [`logger`]: structured JSON logs | available |
-//! | `metrics` | CloudWatch Embedded Metric Format | planned |
+//! | `metrics` | [`metrics`]: CloudWatch Embedded Metric Format | available |
 //! | `tracer` | OpenTelemetry and X-Ray | planned |
 //!
 //! ```no_run
@@ -32,10 +32,18 @@
 //! }
 //! ```
 
-pub use powertools_common::{ColdStart, PowertoolsLayer, ServiceConfig};
+pub use powertools_common::{
+    ColdStart, Invocation, InvocationHook, PowertoolsLayer, ServiceConfig,
+};
 
 /// Structured JSON logging. Enabled by the `logger` feature.
 #[cfg(feature = "logger")]
 pub mod logger {
     pub use powertools_logger::*;
+}
+
+/// CloudWatch custom metrics in Embedded Metric Format. Enabled by the `metrics` feature.
+#[cfg(feature = "metrics")]
+pub mod metrics {
+    pub use powertools_metrics::*;
 }

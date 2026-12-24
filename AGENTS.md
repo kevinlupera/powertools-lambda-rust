@@ -24,8 +24,9 @@ that feel native in Rust (`tracing`, tower layers, `Drop`), not ported decorator
 | --- | --- |
 | `crates/powertools-common` | `ServiceConfig`, `ColdStart`, `PowertoolsLayer` (tower layer that opens the `powertools` span per invocation), X-Ray header parsing |
 | `crates/powertools-logger` | `PowertoolsJsonLayer` (tracing-subscriber layer that writes JSON lines), `Logger` builder, level parsing |
+| `crates/powertools-metrics` | `Metrics` (EMF buffer, flushed by `PowertoolsLayer` through `InvocationHook`), `Unit`, `Resolution`, limits |
 | `crates/powertools-lambda` | Umbrella crate. One cargo feature per utility. Users depend on this one |
-| `examples/hello-logger` | Real Lambda function, runnable locally |
+| `examples/hello-logger`, `examples/orders-metrics` | Real Lambda functions, runnable locally |
 | `scripts/` | Commands agents and humans run (see below) |
 | `skills/` | Agent skills for people who **use** the crate in their own functions |
 | `.claude/skills/` | Agent skills for people who **work on** this repository |
@@ -54,7 +55,7 @@ Every layer below runs the same way every time. None of them depend on an agent'
 | Compiler + `[workspace.lints]` | every build | `unsafe`, missing docs, `unwrap`/`expect`/`panic!`/`todo!`/`dbg!`/`println!` in library code, `#[allow]` (use `#[expect(lint, reason = "...")]`) |
 | Clippy pedantic | `check.sh` | non-idiomatic code |
 | Unit, snapshot (`insta`), property (`proptest`) and doc tests | `check.sh` | behavior changes, log format changes, crashes on unusual input |
-| Log contract (`scripts/verify_log_contract.py`) | `run-example.sh` | real output that breaks the Powertools key order, types or `cold_start` rules |
+| Log and EMF contract (`scripts/verify_log_contract.py`) | `run-example.sh`, for every example | real output that breaks the Powertools key order, types, `cold_start` rules or the EMF specification |
 | No-default-features build, docs build, MSRV 1.85, `cargo deny` | `check.sh` (full) | feature leaks, broken docs, too-new APIs, bad licenses or advisories |
 | Guardrail self-test (`scripts/test_guardrails.py`) | `check.sh` (full) | a hook that stopped blocking what it should |
 | Git `pre-commit` / `pre-push` | every commit / push | committing or pushing code that fails `--fast` / full checks |
