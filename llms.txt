@@ -1,6 +1,6 @@
 # powertools-lambda (Rust)
 
-> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF and AWS X-Ray tracing from `tracing` spans. Planned: parameters, batch, idempotency.
+> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF AWS X-Ray tracing from `tracing` spans, and idempotency with DynamoDB. Planned: event handler, parameters, batch.
 
 ## Use it in a function
 
@@ -27,6 +27,15 @@
 - Annotations: span fields `annotation.<key>` or `put_annotation(key, value)`; metadata: `metadata.<key>` or `put_metadata(key, json)`.
 - Env vars: `POWERTOOLS_SERVICE_NAME`, `POWERTOOLS_TRACE_DISABLED`, `POWERTOOLS_TRACER_CAPTURE_ERROR`. Needs active tracing; off outside Lambda. Tests: `Tracer::with_emitter(MemoryEmitter::new())`.
 
+## Idempotency
+
+- Enable feature `idempotency` (`idempotency-dynamodb` for `DynamoDbStore`).
+- `let idempotency = Idempotency::new(DynamoDbStore::from_env("Table").await).with_config(IdempotencyConfig::new().with_event_key_jmespath("order_id")?);`
+- Whole handler: `ServiceBuilder::new().layer(PowertoolsLayer::new()).layer(IdempotencyLayer::new(idempotency)).service_fn(handler)`; payload must be `Serialize`, response `Serialize + DeserializeOwned`.
+- One piece of work: `idempotency.run(&json_payload, Some(ctx.deadline), || async { ... }).await` returns `Result<R, RunError<E>>`.
+- Table: partition key `id` (S), TTL `expiration`; records `status` (`INPROGRESS`/`COMPLETED`), `data`, `validation`, `in_progress_expiration`. Key `<function>.handler#<md5 of python json.dumps(sort_keys=True)>`.
+- Errors: `IdempotencyError::{AlreadyInProgress, Validation, KeyNotFound, InconsistentState, InvalidExpression, Serialization, Persistence}`. Env: `POWERTOOLS_IDEMPOTENCY_DISABLED`.
+
 ## Output
 
 One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, ms, UTC), `service`, `cold_start`, `function_name`, `function_memory_size`, `function_arn`, `function_request_id`, `xray_trace_id`, then event and span fields.
@@ -43,6 +52,7 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - `powertools_lambda::metrics::{Metrics, Unit, Resolution, MetricsError}`.
 - `powertools_lambda::tracer::{Tracer, put_annotation, put_metadata, MemoryEmitter, UdpEmitter, Emitter, TraceContext}`.
 - `powertools_lambda::InvocationHook::on_error`: runs when the handler returns an error.
+- `powertools_lambda::idempotency::{Idempotency, IdempotencyConfig, IdempotencyLayer, IdempotencyError, RunError, KeyPath, MemoryStore, DynamoDbStore, PersistenceStore, DataRecord, Status, hash_payload, python_json}`.
 
 ## Files
 
@@ -51,4 +61,5 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - skills/powertools-rust-new-function/SKILL.md: scaffold a new Rust Lambda with Powertools
 - skills/powertools-rust-metrics/SKILL.md: add CloudWatch metrics to a Rust Lambda
 - skills/powertools-rust-tracer/SKILL.md: add AWS X-Ray tracing to a Rust Lambda
+- skills/powertools-rust-idempotency/SKILL.md: make a Rust Lambda idempotent with DynamoDB
 - examples/hello-logger: runnable example (`scripts/run-example.sh`)

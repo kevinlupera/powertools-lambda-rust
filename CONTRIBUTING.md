@@ -24,7 +24,7 @@ scripts/check.sh                # everything CI runs
 ```
 
 You need stable Rust (installed by `rust-toolchain.toml`) and Python 3 for the helper scripts.
-Optional: `rustup toolchain install 1.85` for the MSRV check, `cargo install cargo-deny` and
+Optional: `rustup toolchain install 1.94` for the MSRV check, `cargo install cargo-deny` and
 `cargo install cargo-insta`.
 
 ## Making a change
@@ -40,7 +40,7 @@ Optional: `rustup toolchain install 1.85` for the MSRV check, `cargo install car
 - Every public item is documented, and main types have a doctest that compiles.
 - Lint exceptions use `#[expect(lint, reason = "...")]`, never `#[allow]`.
 - Code is formatted with `cargo fmt` and passes `clippy` pedantic with no warnings.
-- Library crates build on Rust 1.85 (the MSRV).
+- Library crates build on Rust 1.94 (the MSRV).
 
 ### Rules reviewers check
 

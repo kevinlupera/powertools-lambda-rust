@@ -39,10 +39,10 @@ for events in examples/*/events.json; do
 done
 
 if rustup toolchain list 2>/dev/null | grep -q '^1\.85'; then
-  step "MSRV 1.85 (library and example)"
-  cargo +1.85 check --workspace --quiet
+  step "MSRV 1.94 (library and example)"
+  cargo +1.94 check --workspace --quiet
 else
-  step "MSRV skipped: install with 'rustup toolchain install 1.85 --profile minimal'"
+  step "MSRV skipped: install with 'rustup toolchain install 1.94 --profile minimal'"
 fi
 
 if command -v cargo-deny >/dev/null; then

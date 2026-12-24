@@ -514,10 +514,11 @@ impl Metrics {
 
 impl InvocationHook for Metrics {
     fn on_start(&self, invocation: &Invocation) {
-        if self.inner.capture_cold_start && invocation.cold_start {
-            if let Err(error) = self.cold_start_metric(invocation) {
-                tracing::warn!(%error, "could not write the cold start metric");
-            }
+        if self.inner.capture_cold_start
+            && invocation.cold_start
+            && let Err(error) = self.cold_start_metric(invocation)
+        {
+            tracing::warn!(%error, "could not write the cold start metric");
         }
     }
 

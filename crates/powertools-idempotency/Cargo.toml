@@ -1,0 +1,40 @@
+[package]
+name = "powertools-idempotency"
+description = "Idempotent AWS Lambda handlers in Rust with DynamoDB, compatible with Powertools for AWS Lambda"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+## DynamoDbStore, with the AWS SDK for Rust.
+dynamodb = ["dep:aws-sdk-dynamodb", "dep:aws-config"]
+
+[dependencies]
+aws-config = { workspace = true, optional = true }
+aws-sdk-dynamodb = { workspace = true, optional = true }
+lambda_runtime.workspace = true
+md-5.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tower-layer.workspace = true
+tower-service.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+tokio.workspace = true
+tower-layer.workspace = true
+tower-service.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true

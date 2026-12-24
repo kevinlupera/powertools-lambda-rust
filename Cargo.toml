@@ -5,7 +5,7 @@ members = ["crates/*", "examples/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.94"
 license = "MIT-0"
 repository = "https://github.com/kevinlupera/powertools-lambda-rust"
 keywords = ["aws", "lambda", "serverless", "logging", "powertools"]
@@ -16,6 +16,7 @@ powertools-common = { path = "crates/powertools-common", version = "0.1.0" }
 powertools-logger = { path = "crates/powertools-logger", version = "0.1.0" }
 powertools-metrics = { path = "crates/powertools-metrics", version = "0.1.0" }
 powertools-tracer = { path = "crates/powertools-tracer", version = "0.1.0" }
+powertools-idempotency = { path = "crates/powertools-idempotency", version = "0.1.0" }
 powertools-lambda = { path = "crates/powertools-lambda", version = "0.1.0" }
 
 lambda_runtime = { version = "1.5", default-features = false }
@@ -31,6 +32,9 @@ tokio = { version = "1", features = ["macros", "rt"] }
 serde = { version = "1", features = ["derive"] }
 insta = { version = "1", features = ["json", "redactions"] }
 proptest = "1"
+md-5 = "0.11"
+aws-config = { version = "1", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest", "credentials-process"] }
+aws-sdk-dynamodb = { version = "1", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest"] }
 
 # Lints are a guardrail for humans and agents alike. Do not relax them to make a change pass;
 # fix the code, or use `#[expect(lint, reason = "...")]` on the narrowest item possible.

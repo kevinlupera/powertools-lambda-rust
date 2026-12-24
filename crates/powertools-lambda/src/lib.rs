@@ -53,3 +53,10 @@ pub mod metrics {
 pub mod tracer {
     pub use powertools_tracer::*;
 }
+
+/// Idempotent handlers backed by DynamoDB. Enabled by the `idempotency` feature; the
+/// DynamoDB store needs `idempotency-dynamodb`.
+#[cfg(feature = "idempotency")]
+pub mod idempotency {
+    pub use powertools_idempotency::*;
+}

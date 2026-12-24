@@ -11,8 +11,8 @@ project works.
 ## What this project is
 
 A community toolkit for AWS Lambda functions written in Rust, inspired by Powertools for AWS
-Lambda. It is not an AWS project. Today it ships a structured JSON logger, metrics (EMF) and an
-AWS X-Ray tracer; parameters, batch and idempotency come next.
+Lambda. It is not an AWS project. Today it ships a structured JSON logger, metrics (EMF), an
+AWS X-Ray tracer and idempotency with DynamoDB; event handler, parameters and batch come next.
 
 The north star: a Rust Lambda that uses this crate produces the same log keys, environment
 variables and behavior as a Python or TypeScript Lambda that uses Powertools, through APIs
@@ -26,8 +26,9 @@ that feel native in Rust (`tracing`, tower layers, `Drop`), not ported decorator
 | `crates/powertools-logger` | `PowertoolsJsonLayer` (tracing-subscriber layer that writes JSON lines), `Logger` builder, level parsing |
 | `crates/powertools-metrics` | `Metrics` (EMF buffer, flushed by `PowertoolsLayer` through `InvocationHook`), `Unit`, `Resolution`, limits |
 | `crates/powertools-tracer` | `Tracer` (hook that reads the trace header and records errors), `XRayLayer` (tracing-subscriber layer that turns spans into X-Ray subsegments), UDP emitter |
+| `crates/powertools-idempotency` | `Idempotency` (key hashing, lock, replay), `IdempotencyLayer`, `PersistenceStore` with `MemoryStore` and `DynamoDbStore` (feature `dynamodb`), JMESPath subset, Python-compatible JSON |
 | `crates/powertools-lambda` | Umbrella crate. One cargo feature per utility. Users depend on this one |
-| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer` | Real Lambda functions, runnable locally |
+| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer`, `examples/orders-idempotency` | Real Lambda functions, runnable locally |
 | `scripts/` | Commands agents and humans run (see below) |
 | `skills/` | Agent skills for people who **use** the crate in their own functions |
 | `.claude/skills/` | Agent skills for people who **work on** this repository |
@@ -42,6 +43,7 @@ Run these instead of improvising your own:
 | Format, lints and tests (seconds) | `scripts/check.sh --fast` |
 | Everything CI checks | `scripts/check.sh` |
 | Run an example end to end without AWS, and check the log, EMF and X-Ray contracts | `scripts/run-example.sh [example]` |
+| Run the DynamoDB idempotency tests against an emulator (Floci, DynamoDB Local) | `AWS_ENDPOINT_URL=http://localhost:4566 AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test POWERTOOLS_IDEMPOTENCY_DYNAMODB_TABLE=IdempotencyTable cargo test -p powertools-idempotency --all-features --test dynamodb` |
 | Scaffold a new utility crate | `scripts/new-utility.sh <name>` |
 | Turn on the git hooks in a fresh clone | `scripts/install-hooks.sh` |
 
@@ -57,7 +59,7 @@ Every layer below runs the same way every time. None of them depend on an agent'
 | Clippy pedantic | `check.sh` | non-idiomatic code |
 | Unit, snapshot (`insta`), property (`proptest`) and doc tests | `check.sh` | behavior changes, log format changes, crashes on unusual input |
 | Log and EMF contract (`scripts/verify_log_contract.py`) | `run-example.sh`, for every example | real output that breaks the Powertools key order, types, `cold_start` rules or the EMF specification |
-| No-default-features build, docs build, MSRV 1.85, `cargo deny` | `check.sh` (full) | feature leaks, broken docs, too-new APIs, bad licenses or advisories |
+| No-default-features build, docs build, MSRV 1.94, `cargo deny` | `check.sh` (full) | feature leaks, broken docs, too-new APIs, bad licenses or advisories |
 | Guardrail self-test (`scripts/test_guardrails.py`) | `check.sh` (full) | a hook that stopped blocking what it should |
 | Git `pre-commit` / `pre-push` | every commit / push | committing or pushing code that fails `--fast` / full checks |
 | Claude Code hooks (`.claude/settings.json`) | every edit, shell command and stop | see below |
@@ -97,7 +99,7 @@ snapshot change is a human decision: stop, explain what you want to change and w
 - **Every public item has a doc comment**, and the main types have a doctest that compiles.
 - **Time and output are injectable** (`Clock`, `MakeWriter`) so tests are deterministic.
 - **Snapshot tests (`insta`) guard every JSON shape** a user could depend on.
-- **MSRV is 1.85** for library crates. Do not use newer std APIs without raising it on purpose.
+- **MSRV is 1.94** for library crates. Do not use newer std APIs without raising it on purpose.
 - **Each utility is its own crate** behind a feature of `powertools-lambda`; default features stay
   minimal (`logger` only).
 - **Dependencies:** prefer crates already in `[workspace.dependencies]`. A new dependency needs a

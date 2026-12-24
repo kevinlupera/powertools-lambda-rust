@@ -78,10 +78,10 @@ fn redact(documents: Vec<Value>) -> Vec<Value> {
         .into_iter()
         .map(|mut doc| {
             for key in ["id", "parent_id"] {
-                if let Some(id) = doc[key].as_str().map(str::to_string) {
-                    if id != "53995c3f42cd8ad8" {
-                        doc[key] = Value::from(name_of(&id));
-                    }
+                if let Some(id) = doc[key].as_str().map(str::to_string)
+                    && id != "53995c3f42cd8ad8"
+                {
+                    doc[key] = Value::from(name_of(&id));
                 }
             }
             if let Some(exceptions) = doc.pointer_mut("/cause/exceptions/0/id") {

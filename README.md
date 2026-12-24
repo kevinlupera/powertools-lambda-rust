@@ -21,7 +21,8 @@ TypeScript, Java and .NET, the Rust way:
    people nor agents can merge something that breaks users.
 
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
-AWS X-Ray (available) → Parameters → Batch → Idempotency.
+AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler → Parameters →
+Batch.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -34,7 +35,9 @@ or speaking for the official Powertools projects.
 | Invocation context and cold start | `powertools-common` | 0.1.0, ready to try |
 | Metrics (Embedded Metric Format) | `powertools-metrics` | 0.1.0, ready to try |
 | Tracer (AWS X-Ray) | `powertools-tracer` | 0.1.0, ready to try |
-| Parameters, Batch, Idempotency | | later |
+| Idempotency (DynamoDB) | `powertools-idempotency` | 0.1.0, ready to try |
+| Event Handler, Parameters | | next |
+| Batch | | later |
 
 ## Logger
 
@@ -171,6 +174,55 @@ response (`POWERTOOLS_TRACER_CAPTURE_RESPONSE`) and tracing AWS SDK calls are no
 full example is in `examples/payments-tracer`; `scripts/run-example.sh payments-tracer` runs it
 against a fake X-Ray daemon and checks every subsegment.
 
+## Idempotency
+
+Run a handler once per request, however many times Lambda, a queue or a client retries it.
+Repeats get the stored response. Records live in DynamoDB with the same layout, key format and
+statuses as Powertools, so Python, TypeScript and Rust functions can share one table.
+
+```rust,ignore
+use lambda_runtime::{Error, tower::ServiceBuilder};
+use powertools_lambda::PowertoolsLayer;
+use powertools_lambda::idempotency::{DynamoDbStore, Idempotency, IdempotencyConfig, IdempotencyLayer};
+
+#[tokio::main]
+async fn main() -> Result<(), Error> {
+    let config = IdempotencyConfig::new()
+        .with_event_key_jmespath("powertools_json(body).order_id")?   // what makes a request unique
+        .with_payload_validation_jmespath("powertools_json(body).amount")?; // must not change
+    let idempotency = Idempotency::new(DynamoDbStore::from_env("IdempotencyTable").await)
+        .with_config(config);
+    let service = ServiceBuilder::new()
+        .layer(PowertoolsLayer::new())
+        .layer(IdempotencyLayer::new(idempotency))
+        .service_fn(handler);
+    lambda_runtime::run(service).await
+}
+```
+
+- Table: string partition key `id`, TTL on `expiration`. Attribute names, a composite key
+  (`sort_key_attr`) and `key_prefix` are configurable, as in Powertools.
+- Keys look like `<function>.handler#<md5>`; the md5 is computed over the payload as Python's
+  `json.dumps(sort_keys=True)` writes it, so it matches Powertools for Python.
+- A duplicate that arrives while the first is running gets `AlreadyInProgress` (safe to retry);
+  past the first invocation's deadline the lock is released. A handler error deletes the
+  record, so a retry runs again. A changed validated field gets `Validation`.
+- `Idempotency::run` wraps one piece of work instead of the whole handler, for example each SQS
+  record. `MemoryStore` is for tests.
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `with_event_key_jmespath` | Part of the event that identifies a request | whole event |
+| `with_payload_validation_jmespath` | Fields that must match the stored record | none |
+| `with_raise_on_no_idempotency_key` | Fail instead of skipping when the key is missing | `false` |
+| `with_expires_after` | How long a response is replayed | 1 hour |
+| `POWERTOOLS_IDEMPOTENCY_DISABLED` | `true` turns it off, for local tests | `false` |
+
+Enable the `idempotency-dynamodb` feature for `DynamoDbStore`. Key expressions support field
+paths, indexes, multi-select lists and hashes and `powertools_json()`; other JMESPath functions,
+the local cache and `response_hook` are not there yet. A full example is in
+`examples/orders-idempotency`.
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -212,10 +264,12 @@ crates/
   powertools-logger/   JSON logger (a tracing-subscriber Layer)
   powertools-metrics/  CloudWatch metrics in Embedded Metric Format
   powertools-tracer/   AWS X-Ray subsegments from tracing spans
+  powertools-idempotency/  idempotent handlers with DynamoDB
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
   payments-tracer/     logger and X-Ray tracer together
+  orders-idempotency/  charge an order once, with DynamoDB or in memory
 scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo
@@ -229,7 +283,8 @@ scripts/run-example.sh                 # end to end run without AWS
 cargo insta review                     # after an intended change to the log format
 ```
 
-The minimum supported Rust version is 1.85 for the library crates.
+The minimum supported Rust version is 1.94 for the library crates, the same as the AWS SDK for
+Rust that the DynamoDB, SSM and Secrets Manager integrations use.
 
 ## Contributing
 

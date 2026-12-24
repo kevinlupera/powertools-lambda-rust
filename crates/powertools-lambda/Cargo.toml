@@ -13,12 +13,15 @@ categories.workspace = true
 [features]
 default = ["logger"]
 logger = ["dep:powertools-logger"]
+idempotency = ["dep:powertools-idempotency"]
+idempotency-dynamodb = ["idempotency", "powertools-idempotency/dynamodb"]
 tracer = ["dep:powertools-tracer"]
 metrics = ["dep:powertools-metrics"]
 
 [dependencies]
 powertools-common.workspace = true
 powertools-logger = { workspace = true, optional = true }
+powertools-idempotency = { workspace = true, optional = true }
 powertools-tracer = { workspace = true, optional = true }
 powertools-metrics = { workspace = true, optional = true }
 
