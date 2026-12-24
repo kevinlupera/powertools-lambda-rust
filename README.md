@@ -22,7 +22,7 @@ TypeScript, Java and .NET, the Rust way:
 
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
 AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler (available) →
-Parameters → Batch.
+Parameters (available) → Batch.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -37,7 +37,7 @@ or speaking for the official Powertools projects.
 | Tracer (AWS X-Ray) | `powertools-tracer` | 0.1.0, ready to try |
 | Idempotency (DynamoDB) | `powertools-idempotency` | 0.1.0, ready to try |
 | Event Handler (API Gateway, ALB, Function URL) | `powertools-event-handler` | 0.1.0, ready to try |
-| Parameters | | next |
+| Parameters (SSM, Secrets Manager, AppConfig, DynamoDB) | `powertools-parameters` | 0.1.0, ready to try |
 | Batch | | later |
 
 ## Logger
@@ -271,6 +271,38 @@ async fn main() -> Result<(), Error> {
 Not there yet: OpenAPI and validation, compression, binary responses, route middlewares and
 other event sources. A full example is in `examples/todos-api`.
 
+## Parameters
+
+Read settings and secrets from SSM Parameter Store, Secrets Manager, AppConfig or a DynamoDB
+table, cached between invocations so a warm function does not call AWS every time.
+
+```rust,ignore
+use powertools_lambda::parameters::{AppConfigStore, GetOptions, Provider, SecretsStore, SsmStore};
+
+// Once per execution environment, outside the handler:
+let ssm = Provider::new(SsmStore::from_env().await);
+let secrets = Provider::new(SecretsStore::from_env().await);
+let flags = Provider::new(AppConfigStore::from_env("prod").await); // application = POWERTOOLS_SERVICE_NAME
+
+// In the handler:
+let table = ssm.get("/orders/table").await?;
+let db: DbSettings = secrets.get_json("orders/db").await?;
+let features: Features = flags.get_json("features").await?;
+let password = ssm.get_with("/orders/db-password", &GetOptions::new().decrypt(true)).await?;
+let all = ssm.get_multiple("/orders/").await?; // keys relative to the path
+```
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `POWERTOOLS_PARAMETERS_MAX_AGE` | Seconds a value stays cached | `5` |
+| `POWERTOOLS_PARAMETERS_SSM_DECRYPT` | Decrypt `SecureString` parameters | `false` |
+| `GetOptions::max_age`, `force_fetch`, `decrypt`, `recursive` | The same, per call | |
+
+Enable one feature per source: `parameters-ssm`, `parameters-secrets`, `parameters-appconfig`,
+`parameters-dynamodb`. `MemoryStore` replaces AWS in tests, and `ParameterStore` lets you add a
+source. Not there yet: base64 and binary transforms, the module-level helpers and setting
+values. A full example is in `examples/config-parameters`.
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -314,12 +346,14 @@ crates/
   powertools-tracer/   AWS X-Ray subsegments from tracing spans
   powertools-idempotency/  idempotent handlers with DynamoDB
   powertools-event-handler/  REST routing for API Gateway, ALB and Function URLs
+  powertools-parameters/  cached SSM, Secrets Manager, AppConfig and DynamoDB values
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
   payments-tracer/     logger and X-Ray tracer together
   orders-idempotency/  charge an order once, with DynamoDB or in memory
   todos-api/           REST API with the event handler
+  config-parameters/   settings from SSM, Secrets Manager and AppConfig (needs AWS or Floci)
 scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo

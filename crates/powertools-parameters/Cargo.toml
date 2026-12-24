@@ -1,0 +1,41 @@
+[package]
+name = "powertools-parameters"
+description = "Cached parameters and secrets for AWS Lambda in Rust from SSM, Secrets Manager, AppConfig and DynamoDB, compatible with Powertools for AWS Lambda"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+## SSM Parameter Store.
+ssm = ["dep:aws-sdk-ssm", "dep:aws-config"]
+## Secrets Manager.
+secrets = ["dep:aws-sdk-secretsmanager", "dep:aws-config"]
+## AppConfig, through the AppConfig Data API.
+appconfig = ["dep:aws-sdk-appconfigdata", "dep:aws-config"]
+## A DynamoDB table of parameters.
+dynamodb = ["dep:aws-sdk-dynamodb", "dep:aws-config"]
+
+[dependencies]
+aws-config = { workspace = true, optional = true }
+aws-sdk-appconfigdata = { workspace = true, optional = true }
+aws-sdk-dynamodb = { workspace = true, optional = true }
+aws-sdk-secretsmanager = { workspace = true, optional = true }
+aws-sdk-ssm = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true

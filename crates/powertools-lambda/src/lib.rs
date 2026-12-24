@@ -13,6 +13,7 @@
 //! | `tracer` | [`tracer`]: AWS X-Ray subsegments from `tracing` spans | available |
 //! | `idempotency` | [`idempotency`]: run a handler once per request (`idempotency-dynamodb` for DynamoDB) | available |
 //! | `event-handler` | [`event_handler`]: REST routes for API Gateway, ALB and Function URLs | available |
+//! | `parameters` | [`parameters`]: cached values from SSM, Secrets Manager, AppConfig, DynamoDB | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -68,4 +69,11 @@ pub mod idempotency {
 #[cfg(feature = "event-handler")]
 pub mod event_handler {
     pub use powertools_event_handler::*;
+}
+
+/// Cached parameters and secrets from SSM, Secrets Manager, AppConfig and DynamoDB. Enabled by
+/// the `parameters` feature plus one `parameters-<provider>` feature per source.
+#[cfg(feature = "parameters")]
+pub mod parameters {
+    pub use powertools_parameters::*;
 }

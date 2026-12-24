@@ -12,8 +12,8 @@ project works.
 
 A community toolkit for AWS Lambda functions written in Rust, inspired by Powertools for AWS
 Lambda. It is not an AWS project. Today it ships a structured JSON logger, metrics (EMF), an
-AWS X-Ray tracer, idempotency with DynamoDB and a REST event handler; parameters and batch come
-next.
+AWS X-Ray tracer, idempotency with DynamoDB, a REST event handler and cached parameters; batch
+comes next.
 
 The north star: a Rust Lambda that uses this crate produces the same log keys, environment
 variables and behavior as a Python or TypeScript Lambda that uses Powertools, through APIs
@@ -29,8 +29,9 @@ that feel native in Rust (`tracing`, tower layers, `Drop`), not ported decorator
 | `crates/powertools-tracer` | `Tracer` (hook that reads the trace header and records errors), `XRayLayer` (tracing-subscriber layer that turns spans into X-Ray subsegments), UDP emitter |
 | `crates/powertools-idempotency` | `Idempotency` (key hashing, lock, replay), `IdempotencyLayer`, `PersistenceStore` with `MemoryStore` and `DynamoDbStore` (feature `dynamodb`), JMESPath subset, Python-compatible JSON |
 | `crates/powertools-event-handler` | `Router` (a `Service<lambda_http::Request>`), `RouteRequest`, `IntoResponse`, `ServiceError`, `CorsConfig` |
+| `crates/powertools-parameters` | `Provider` (cache, JSON), `ParameterStore` with `MemoryStore` and the AWS sources (features `ssm`, `secrets`, `appconfig`, `dynamodb`) |
 | `crates/powertools-lambda` | Umbrella crate. One cargo feature per utility. Users depend on this one |
-| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer`, `examples/orders-idempotency`, `examples/todos-api` | Real Lambda functions, runnable locally |
+| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer`, `examples/orders-idempotency`, `examples/todos-api`, `examples/config-parameters` | Real Lambda functions, runnable locally |
 | `scripts/` | Commands agents and humans run (see below) |
 | `skills/` | Agent skills for people who **use** the crate in their own functions |
 | `.claude/skills/` | Agent skills for people who **work on** this repository |
@@ -46,6 +47,7 @@ Run these instead of improvising your own:
 | Everything CI checks | `scripts/check.sh` |
 | Run an example end to end without AWS, and check the log, EMF and X-Ray contracts | `scripts/run-example.sh [example]` |
 | Run the DynamoDB idempotency tests against an emulator (Floci, DynamoDB Local) | `AWS_ENDPOINT_URL=http://localhost:4566 AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test POWERTOOLS_IDEMPOTENCY_DYNAMODB_TABLE=IdempotencyTable cargo test -p powertools-idempotency --all-features --test dynamodb` |
+| Run the parameters AWS tests against an emulator | `AWS_ENDPOINT_URL=http://localhost:4566 AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test POWERTOOLS_PARAMETERS_AWS_TESTS=1 cargo test -p powertools-parameters --all-features --test aws` |
 | Scaffold a new utility crate | `scripts/new-utility.sh <name>` |
 | Turn on the git hooks in a fresh clone | `scripts/install-hooks.sh` |
 

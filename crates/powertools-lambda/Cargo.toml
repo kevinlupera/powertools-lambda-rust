@@ -13,6 +13,11 @@ categories.workspace = true
 [features]
 default = ["logger"]
 logger = ["dep:powertools-logger"]
+parameters = ["dep:powertools-parameters"]
+parameters-ssm = ["parameters", "powertools-parameters/ssm"]
+parameters-secrets = ["parameters", "powertools-parameters/secrets"]
+parameters-appconfig = ["parameters", "powertools-parameters/appconfig"]
+parameters-dynamodb = ["parameters", "powertools-parameters/dynamodb"]
 event-handler = ["dep:powertools-event-handler"]
 idempotency = ["dep:powertools-idempotency"]
 idempotency-dynamodb = ["idempotency", "powertools-idempotency/dynamodb"]
@@ -22,6 +27,7 @@ metrics = ["dep:powertools-metrics"]
 [dependencies]
 powertools-common.workspace = true
 powertools-logger = { workspace = true, optional = true }
+powertools-parameters = { workspace = true, optional = true }
 powertools-event-handler = { workspace = true, optional = true }
 powertools-idempotency = { workspace = true, optional = true }
 powertools-tracer = { workspace = true, optional = true }
