@@ -1,0 +1,68 @@
+---
+source: crates/powertools-tracer/tests/xray_output.rs
+expression: redact(emitter.documents())
+---
+[
+  {
+    "name": "## charge",
+    "id": "[id 0]",
+    "trace_id": "1-5759e988-bd862e3fe1be46a994272793",
+    "parent_id": "[id 1]",
+    "type": "subsegment",
+    "start_time": 1798000200.25,
+    "end_time": 1798000200.5,
+    "annotations": {
+      "payment_id": "ch_123",
+      "Gateway": "stripe"
+    },
+    "metadata": {
+      "payment": {
+        "amount": 42,
+        "response": {
+          "status": "paid"
+        }
+      }
+    }
+  },
+  {
+    "name": "## handler",
+    "id": "[id 1]",
+    "trace_id": "1-5759e988-bd862e3fe1be46a994272793",
+    "parent_id": "53995c3f42cd8ad8",
+    "type": "subsegment",
+    "start_time": 1798000200.0,
+    "end_time": 1798000200.75,
+    "annotations": {
+      "ColdStart": true,
+      "Service": "payment"
+    }
+  },
+  {
+    "name": "## handler",
+    "id": "[id 2]",
+    "trace_id": "1-5759e988-bd862e3fe1be46a994272793",
+    "parent_id": "53995c3f42cd8ad8",
+    "type": "subsegment",
+    "start_time": 1798000201.0,
+    "end_time": 1798000201.25,
+    "annotations": {
+      "ColdStart": false,
+      "Service": "payment"
+    },
+    "fault": true,
+    "cause": {
+      "exceptions": [
+        {
+          "id": "[exception id]",
+          "message": "\"card declined\"",
+          "type": "HandlerError"
+        }
+      ]
+    },
+    "metadata": {
+      "payment": {
+        "handler error": "\"card declined\""
+      }
+    }
+  }
+]

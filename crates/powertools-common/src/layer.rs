@@ -118,6 +118,7 @@ impl<S: fmt::Debug> fmt::Debug for PowertoolsService<S> {
 impl<S, T> Service<LambdaEvent<T>> for PowertoolsService<S>
 where
     S: Service<LambdaEvent<T>>,
+    S::Error: fmt::Debug,
 {
     type Response = S::Response;
     type Error = S::Error;
@@ -131,12 +132,15 @@ where
         let cold_start = self.cold_start.take();
         let ctx = &event.context;
         let span = invocation_span(ctx, cold_start);
-        let invocation = Invocation::new(
+        let mut invocation = Invocation::new(
             cold_start,
             ctx.env_config.function_name.clone(),
             ctx.request_id.clone(),
             ctx.invoked_function_arn.clone(),
         );
+        if let Some(header) = &ctx.xray_trace_id {
+            invocation = invocation.with_xray_trace_header(header.clone());
+        }
         {
             let _entered = span.enter();
             for hook in self.hooks.iter() {
@@ -168,7 +172,11 @@ pin_project! {
     }
 }
 
-impl<F: Future> Future for PowertoolsFuture<F> {
+impl<F, R, E> Future for PowertoolsFuture<F>
+where
+    F: Future<Output = Result<R, E>>,
+    E: fmt::Debug,
+{
     type Output = F::Output;
 
     fn poll(self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<Self::Output> {
@@ -176,6 +184,12 @@ impl<F: Future> Future for PowertoolsFuture<F> {
         let _entered = this.span.enter();
         let output = ready!(this.inner.poll(cx));
         if let Some(invocation) = this.invocation.take() {
+            if let Err(error) = &output {
+                let message = format!("{error:?}");
+                for hook in this.hooks.iter() {
+                    hook.on_error(&invocation, &message);
+                }
+            }
             for hook in this.hooks.iter() {
                 hook.on_end(&invocation);
             }
@@ -219,6 +233,12 @@ mod tests {
             }
         }
 
+        fn on_error(&self, invocation: &Invocation, error: &str) {
+            if let Ok(mut events) = self.0.lock() {
+                events.push(format!("error {} {error}", invocation.request_id));
+            }
+        }
+
         fn on_end(&self, invocation: &Invocation) {
             if let Ok(mut events) = self.0.lock() {
                 events.push(format!("end {}", invocation.request_id));
@@ -245,7 +265,13 @@ mod tests {
         let events = recorder.0.lock().map(|e| e.clone()).unwrap_or_default();
         assert_eq!(
             events,
-            vec!["start cold=true", "end a", "start cold=false", "end b"]
+            vec![
+                "start cold=true",
+                "end a",
+                "start cold=false",
+                "error b \"boom\"",
+                "end b"
+            ]
         );
     }
 

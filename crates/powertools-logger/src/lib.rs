@@ -53,5 +53,6 @@ mod visitor;
 pub use clock::{Clock, SystemClock};
 pub use json_layer::{IGNORED_SPANS, PowertoolsJsonLayer, RESERVED_KEYS};
 pub use level::parse_level;
-pub use logger::{LIBRARY_TARGETS, Logger, LoggerError};
+pub use logger::{Logger, LoggerError};
+pub use powertools_common::LIBRARY_TARGETS;
 pub use tracing_subscriber::filter::LevelFilter;

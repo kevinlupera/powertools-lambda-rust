@@ -21,7 +21,7 @@ TypeScript, Java and .NET, the Rust way:
    people nor agents can merge something that breaks users.
 
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
-OpenTelemetry and X-Ray → Parameters → Batch → Idempotency.
+AWS X-Ray (available) → Parameters → Batch → Idempotency.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -33,7 +33,7 @@ or speaking for the official Powertools projects.
 | Logger | `powertools-logger` | 0.1.0, ready to try |
 | Invocation context and cold start | `powertools-common` | 0.1.0, ready to try |
 | Metrics (Embedded Metric Format) | `powertools-metrics` | 0.1.0, ready to try |
-| Tracer (OpenTelemetry and X-Ray) | `powertools-tracer` | planned |
+| Tracer (AWS X-Ray) | `powertools-tracer` | 0.1.0, ready to try |
 | Parameters, Batch, Idempotency | | later |
 
 ## Logger
@@ -116,6 +116,61 @@ Also: dimensions (`add_dimension`, `set_default_dimension`), metadata, high-reso
 `single_metric`, and the EMF limits (100 metrics and 100 values per document, 30 dimensions)
 handled for you. A full example is in `examples/orders-metrics`.
 
+## Tracer
+
+Send AWS X-Ray traces from the `tracing` spans you already have. Turn on active tracing for the
+function; the tracer sends subsegments over UDP to the X-Ray daemon Lambda runs, like the X-Ray
+SDKs, with no collector or extension.
+
+```rust,no_run
+use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
+use powertools_lambda::{PowertoolsLayer, logger::Logger, tracer::{Tracer, put_annotation}};
+use serde_json::Value;
+use tracing_subscriber::prelude::*;
+
+#[tracing::instrument(skip_all, fields(annotation.booking_id = %id))]
+async fn confirm(id: &str) {
+    put_annotation("Gateway", "stripe"); // indexed: search traces by it
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Error> {
+    let tracer = Tracer::from_env();
+    tracing_subscriber::registry()
+        .with(Logger::from_env().into_layer())
+        .with(tracer.layer())
+        .try_init()?;
+    let service = ServiceBuilder::new()
+        .layer(PowertoolsLayer::new().with_hook(tracer))
+        .service_fn(|event: LambdaEvent<Value>| async move {
+            confirm("b-42").await;
+            Ok::<_, Error>(event.payload)
+        });
+    lambda_runtime::run(service).await
+}
+```
+
+What you get in X-Ray, the same as Powertools:
+
+- `## handler`: one subsegment per invocation, with the `ColdStart` and `Service` annotations.
+  When the handler returns an error, it is marked as a fault with the error as its cause and as
+  `handler error` metadata.
+- `## <function>`: one subsegment per `#[tracing::instrument]` span inside it. Span fields named
+  `annotation.<key>` become annotations and `metadata.<key>` become metadata, under the service
+  name. `put_annotation` and `put_metadata` add them from code.
+- Spans of the runtime, HTTP and AWS SDK crates are left out.
+
+| Environment variable | Meaning | Default |
+| --- | --- | --- |
+| `POWERTOOLS_SERVICE_NAME` | `Service` annotation and metadata namespace | none |
+| `POWERTOOLS_TRACE_DISABLED` | `true` sends nothing | `false` |
+| `POWERTOOLS_TRACER_CAPTURE_ERROR` | Record handler errors as metadata | `true` |
+
+Outside Lambda, or without active tracing, the tracer turns itself off. Capturing the handler's
+response (`POWERTOOLS_TRACER_CAPTURE_RESPONSE`) and tracing AWS SDK calls are not there yet. A
+full example is in `examples/payments-tracer`; `scripts/run-example.sh payments-tracer` runs it
+against a fake X-Ray daemon and checks every subsegment.
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -156,10 +211,12 @@ crates/
   powertools-common/   configuration, cold start, PowertoolsLayer
   powertools-logger/   JSON logger (a tracing-subscriber Layer)
   powertools-metrics/  CloudWatch metrics in Embedded Metric Format
+  powertools-tracer/   AWS X-Ray subsegments from tracing spans
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
-scripts/               check.sh, run-example.sh, new-utility.sh, mock_runtime_api.py
+  payments-tracer/     logger and X-Ray tracer together
+scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo
 ```

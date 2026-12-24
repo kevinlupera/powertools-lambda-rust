@@ -1,0 +1,27 @@
+[package]
+name = "powertools-tracer"
+description = "AWS X-Ray tracing for AWS Lambda in Rust from tracing spans, compatible with the Powertools for AWS Lambda tracer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+powertools-common.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+lambda_runtime.workspace = true
+tokio.workspace = true
+tower-layer.workspace = true
+tower-service.workspace = true
+
+[lints]
+workspace = true

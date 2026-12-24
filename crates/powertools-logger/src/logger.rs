@@ -1,4 +1,4 @@
-use powertools_common::ServiceConfig;
+use powertools_common::{LIBRARY_TARGETS, ServiceConfig};
 use tracing_subscriber::filter::{Filtered, LevelFilter, Targets};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::{SubscriberInitExt, TryInitError};
@@ -14,28 +14,6 @@ pub enum LoggerError {
     #[error("a global tracing subscriber is already installed")]
     AlreadyInitialized(#[from] TryInitError),
 }
-
-/// Crates whose logs are kept at [`Logger::library_level`] (WARN by default), however verbose
-/// the function's own level is. These are the runtime, HTTP, TLS and AWS SDK crates a Lambda
-/// function pulls in; their DEBUG output is noise in the function's logs. Each entry matches
-/// targets that start with it, so `aws_sdk` covers every `aws_sdk_*` crate.
-pub const LIBRARY_TARGETS: &[&str] = &[
-    "lambda_runtime",
-    "hyper",
-    "h2",
-    "tower",
-    "tokio",
-    "mio",
-    "want",
-    "rustls",
-    "reqwest",
-    "aws_smithy",
-    "aws_config",
-    "aws_sdk",
-    "aws_sigv4",
-    "aws_credential_types",
-    "aws_runtime",
-];
 
 /// Builder for the Powertools JSON logger.
 ///

@@ -1,6 +1,6 @@
 # powertools-lambda (Rust)
 
-> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys and CloudWatch metrics in EMF. Planned: tracer (OpenTelemetry/X-Ray), parameters, batch, idempotency.
+> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF and AWS X-Ray tracing from `tracing` spans. Planned: parameters, batch, idempotency.
 
 ## Use it in a function
 
@@ -18,6 +18,15 @@
 - Env vars: `POWERTOOLS_METRICS_NAMESPACE` (required), `POWERTOOLS_SERVICE_NAME`, `POWERTOOLS_METRICS_FUNCTION_NAME`, `POWERTOOLS_METRICS_DISABLED`.
 - Limits: 100 metrics and 100 values per document (flushed early), 30 dimensions including `service`, printable ASCII names.
 
+## Tracer
+
+- Enable feature `tracer`. `let tracer = powertools_lambda::tracer::Tracer::from_env();`
+- Add `tracer.layer()` to the subscriber: `tracing_subscriber::registry().with(Logger::from_env().into_layer()).with(tracer.layer()).try_init()?;`
+- Register the hook: `PowertoolsLayer::new().with_hook(tracer)`.
+- `## handler` subsegment per invocation (annotations `ColdStart`, `Service`; fault, cause and `handler error` metadata on error); `## <name>` per `#[tracing::instrument]` span.
+- Annotations: span fields `annotation.<key>` or `put_annotation(key, value)`; metadata: `metadata.<key>` or `put_metadata(key, json)`.
+- Env vars: `POWERTOOLS_SERVICE_NAME`, `POWERTOOLS_TRACE_DISABLED`, `POWERTOOLS_TRACER_CAPTURE_ERROR`. Needs active tracing; off outside Lambda. Tests: `Tracer::with_emitter(MemoryEmitter::new())`.
+
 ## Output
 
 One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, ms, UTC), `service`, `cold_start`, `function_name`, `function_memory_size`, `function_arn`, `function_request_id`, `xray_trace_id`, then event and span fields.
@@ -32,6 +41,8 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - `powertools_lambda::logger::parse_level`, `LevelFilter`, `Clock`, `SystemClock`, `LIBRARY_TARGETS`, `Logger::with_library_level`.
 - `powertools_lambda::InvocationHook` / `Invocation`: run code before and after each invocation (`PowertoolsLayer::with_hook`).
 - `powertools_lambda::metrics::{Metrics, Unit, Resolution, MetricsError}`.
+- `powertools_lambda::tracer::{Tracer, put_annotation, put_metadata, MemoryEmitter, UdpEmitter, Emitter, TraceContext}`.
+- `powertools_lambda::InvocationHook::on_error`: runs when the handler returns an error.
 
 ## Files
 
@@ -39,4 +50,5 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - skills/powertools-rust-logging/SKILL.md: add logging to an existing Rust Lambda
 - skills/powertools-rust-new-function/SKILL.md: scaffold a new Rust Lambda with Powertools
 - skills/powertools-rust-metrics/SKILL.md: add CloudWatch metrics to a Rust Lambda
+- skills/powertools-rust-tracer/SKILL.md: add AWS X-Ray tracing to a Rust Lambda
 - examples/hello-logger: runnable example (`scripts/run-example.sh`)

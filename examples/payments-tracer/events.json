@@ -1,0 +1,5 @@
+[
+  {"payment_id": "pay-001", "amount": 25.5},
+  {"payment_id": "pay-002", "amount": 1500.0},
+  {"payment_id": "pay-003", "amount": 9.99}
+]

@@ -115,6 +115,9 @@ where
 
     fn on_event(&self, event: &Event<'_>, ctx: Context<'_, S>) {
         let metadata = event.metadata();
+        if metadata.target() == powertools_common::TRACER_EVENT_TARGET {
+            return;
+        }
 
         let mut event_fields = Map::new();
         event.record(&mut JsonVisitor::new(&mut event_fields));

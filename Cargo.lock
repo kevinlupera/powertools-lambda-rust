@@ -576,6 +576,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "payments-tracer"
+version = "0.1.0"
+dependencies = [
+ "lambda_runtime",
+ "powertools-lambda",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "pest"
 version = "2.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -691,6 +704,7 @@ dependencies = [
  "powertools-common",
  "powertools-logger",
  "powertools-metrics",
+ "powertools-tracer",
  "serde_json",
  "tokio",
  "tracing",
@@ -729,6 +743,22 @@ dependencies = [
  "tower-layer",
  "tower-service",
  "tracing",
+]
+
+[[package]]
+name = "powertools-tracer"
+version = "0.1.0"
+dependencies = [
+ "insta",
+ "lambda_runtime",
+ "powertools-common",
+ "proptest",
+ "serde_json",
+ "tokio",
+ "tower-layer",
+ "tower-service",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

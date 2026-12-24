@@ -12,6 +12,8 @@ pub struct Invocation {
     pub request_id: String,
     /// ARN used to invoke the function.
     pub function_arn: String,
+    /// The raw X-Ray trace header (`Root=...;Parent=...;Sampled=...`), when Lambda sends one.
+    pub xray_trace_header: Option<String>,
 }
 
 impl Invocation {
@@ -28,7 +30,15 @@ impl Invocation {
             function_name: function_name.into(),
             request_id: request_id.into(),
             function_arn: function_arn.into(),
+            xray_trace_header: None,
         }
+    }
+
+    /// Sets the raw X-Ray trace header.
+    #[must_use]
+    pub fn with_xray_trace_header(mut self, header: impl Into<String>) -> Self {
+        self.xray_trace_header = Some(header.into());
+        self
     }
 }
 
@@ -42,6 +52,10 @@ pub trait InvocationHook: Send + Sync + 'static {
     /// Runs before the handler, inside the `powertools` span.
     fn on_start(&self, _invocation: &Invocation) {}
 
+    /// Runs when the handler returns an error, before [`on_end`](Self::on_end). `error` is the
+    /// error's `Debug` text.
+    fn on_error(&self, _invocation: &Invocation, _error: &str) {}
+
     /// Runs after the handler returns, inside the `powertools` span.
     fn on_end(&self, _invocation: &Invocation) {}
 }
@@ -49,6 +63,10 @@ pub trait InvocationHook: Send + Sync + 'static {
 impl<T: InvocationHook> InvocationHook for Arc<T> {
     fn on_start(&self, invocation: &Invocation) {
         (**self).on_start(invocation);
+    }
+
+    fn on_error(&self, invocation: &Invocation, error: &str) {
+        (**self).on_error(invocation, error);
     }
 
     fn on_end(&self, invocation: &Invocation) {

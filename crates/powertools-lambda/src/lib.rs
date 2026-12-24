@@ -10,7 +10,7 @@
 //! | --- | --- | --- |
 //! | `logger` (default) | [`logger`]: structured JSON logs | available |
 //! | `metrics` | [`metrics`]: CloudWatch Embedded Metric Format | available |
-//! | `tracer` | OpenTelemetry and X-Ray | planned |
+//! | `tracer` | [`tracer`]: AWS X-Ray subsegments from `tracing` spans | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -46,4 +46,10 @@ pub mod logger {
 #[cfg(feature = "metrics")]
 pub mod metrics {
     pub use powertools_metrics::*;
+}
+
+/// AWS X-Ray tracing from `tracing` spans. Enabled by the `tracer` feature.
+#[cfg(feature = "tracer")]
+pub mod tracer {
+    pub use powertools_tracer::*;
 }

@@ -11,8 +11,8 @@ project works.
 ## What this project is
 
 A community toolkit for AWS Lambda functions written in Rust, inspired by Powertools for AWS
-Lambda. It is not an AWS project. Today it ships a structured JSON logger; metrics (EMF),
-tracing (OpenTelemetry and X-Ray), parameters, batch and idempotency come next.
+Lambda. It is not an AWS project. Today it ships a structured JSON logger, metrics (EMF) and an
+AWS X-Ray tracer; parameters, batch and idempotency come next.
 
 The north star: a Rust Lambda that uses this crate produces the same log keys, environment
 variables and behavior as a Python or TypeScript Lambda that uses Powertools, through APIs
@@ -25,8 +25,9 @@ that feel native in Rust (`tracing`, tower layers, `Drop`), not ported decorator
 | `crates/powertools-common` | `ServiceConfig`, `ColdStart`, `PowertoolsLayer` (tower layer that opens the `powertools` span per invocation), X-Ray header parsing |
 | `crates/powertools-logger` | `PowertoolsJsonLayer` (tracing-subscriber layer that writes JSON lines), `Logger` builder, level parsing |
 | `crates/powertools-metrics` | `Metrics` (EMF buffer, flushed by `PowertoolsLayer` through `InvocationHook`), `Unit`, `Resolution`, limits |
+| `crates/powertools-tracer` | `Tracer` (hook that reads the trace header and records errors), `XRayLayer` (tracing-subscriber layer that turns spans into X-Ray subsegments), UDP emitter |
 | `crates/powertools-lambda` | Umbrella crate. One cargo feature per utility. Users depend on this one |
-| `examples/hello-logger`, `examples/orders-metrics` | Real Lambda functions, runnable locally |
+| `examples/hello-logger`, `examples/orders-metrics`, `examples/payments-tracer` | Real Lambda functions, runnable locally |
 | `scripts/` | Commands agents and humans run (see below) |
 | `skills/` | Agent skills for people who **use** the crate in their own functions |
 | `.claude/skills/` | Agent skills for people who **work on** this repository |
@@ -40,7 +41,7 @@ Run these instead of improvising your own:
 | --- | --- |
 | Format, lints and tests (seconds) | `scripts/check.sh --fast` |
 | Everything CI checks | `scripts/check.sh` |
-| Run the example end to end without AWS, and check the log contract | `scripts/run-example.sh` |
+| Run an example end to end without AWS, and check the log, EMF and X-Ray contracts | `scripts/run-example.sh [example]` |
 | Scaffold a new utility crate | `scripts/new-utility.sh <name>` |
 | Turn on the git hooks in a fresh clone | `scripts/install-hooks.sh` |
 
@@ -111,6 +112,9 @@ snapshot change is a human decision: stop, explain what you want to change and w
 3. The handler logs with `tracing::info!` and friends.
 4. `PowertoolsJsonLayer::on_event` (logger) merges core keys, span fields (root to leaf, skipping
    the runtime's own spans) and event fields, and writes one line to stdout.
+
+5. With the tracer, `XRayLayer` (tracer) turns the `powertools` span and the user's spans into
+   X-Ray subsegments when they close, and `Tracer`'s hook supplies the trace header and the error.
 
 New utilities hook into the same two places: the `powertools` span (to read invocation context)
 and `PowertoolsLayer` (to run code before and after each invocation, like flushing metrics).
