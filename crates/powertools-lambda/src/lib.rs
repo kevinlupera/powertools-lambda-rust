@@ -14,6 +14,7 @@
 //! | `idempotency` | [`idempotency`]: run a handler once per request (`idempotency-dynamodb` for DynamoDB) | available |
 //! | `event-handler` | [`event_handler`]: REST routes for API Gateway, ALB and Function URLs | available |
 //! | `parameters` | [`parameters`]: cached values from SSM, Secrets Manager, AppConfig, DynamoDB | available |
+//! | `batch` | [`batch`]: partial batch responses for SQS, Kinesis and DynamoDB Streams | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -76,4 +77,11 @@ pub mod event_handler {
 #[cfg(feature = "parameters")]
 pub mod parameters {
     pub use powertools_parameters::*;
+}
+
+/// Partial batch responses for SQS, Kinesis and DynamoDB Streams. Enabled by the `batch`
+/// feature.
+#[cfg(feature = "batch")]
+pub mod batch {
+    pub use powertools_batch::*;
 }

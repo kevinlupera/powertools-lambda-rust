@@ -19,6 +19,7 @@ powertools-tracer = { path = "crates/powertools-tracer", version = "0.1.0" }
 powertools-idempotency = { path = "crates/powertools-idempotency", version = "0.1.0" }
 powertools-event-handler = { path = "crates/powertools-event-handler", version = "0.1.0" }
 powertools-parameters = { path = "crates/powertools-parameters", version = "0.1.0" }
+powertools-batch = { path = "crates/powertools-batch", version = "0.1.0" }
 powertools-lambda = { path = "crates/powertools-lambda", version = "0.1.0" }
 
 lambda_runtime = { version = "1.5", default-features = false }
@@ -35,6 +36,8 @@ serde = { version = "1", features = ["derive"] }
 insta = { version = "1", features = ["json", "redactions"] }
 proptest = "1"
 md-5 = "0.11"
+base64 = "0.22"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 lambda_http = { version = "1.3", default-features = false, features = ["apigw_rest", "apigw_http", "alb"] }
 percent-encoding = "2"
 aws-config = { version = "1", default-features = false, features = ["rt-tokio", "default-https-client", "behavior-version-latest", "credentials-process"] }

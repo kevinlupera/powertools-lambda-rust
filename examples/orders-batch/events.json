@@ -1,0 +1,80 @@
+[
+  {
+    "Records": [
+      {
+        "messageId": "msg-1",
+        "receiptHandle": "h-1",
+        "body": "{\"order_id\":\"o-1\",\"amount\":20.0}",
+        "attributes": {
+          "ApproximateReceiveCount": "1",
+          "SentTimestamp": "1798113600000"
+        },
+        "messageAttributes": {},
+        "md5OfBody": "x",
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:123456789012:orders",
+        "awsRegion": "us-east-1"
+      },
+      {
+        "messageId": "msg-2",
+        "receiptHandle": "h-2",
+        "body": "{\"order_id\":\"o-2\",\"amount\":0}",
+        "attributes": {
+          "ApproximateReceiveCount": "1",
+          "SentTimestamp": "1798113600000"
+        },
+        "messageAttributes": {},
+        "md5OfBody": "x",
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:123456789012:orders",
+        "awsRegion": "us-east-1"
+      },
+      {
+        "messageId": "msg-3",
+        "receiptHandle": "h-3",
+        "body": "{\"order_id\":\"o-3\",\"amount\":5.5}",
+        "attributes": {
+          "ApproximateReceiveCount": "1",
+          "SentTimestamp": "1798113600000"
+        },
+        "messageAttributes": {},
+        "md5OfBody": "x",
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:123456789012:orders",
+        "awsRegion": "us-east-1"
+      },
+      {
+        "messageId": "msg-4",
+        "receiptHandle": "h-4",
+        "body": "not json",
+        "attributes": {
+          "ApproximateReceiveCount": "1",
+          "SentTimestamp": "1798113600000"
+        },
+        "messageAttributes": {},
+        "md5OfBody": "x",
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:123456789012:orders",
+        "awsRegion": "us-east-1"
+      }
+    ]
+  },
+  {
+    "Records": [
+      {
+        "messageId": "msg-5",
+        "receiptHandle": "h-5",
+        "body": "{\"order_id\":\"o-5\",\"amount\":12.0}",
+        "attributes": {
+          "ApproximateReceiveCount": "1",
+          "SentTimestamp": "1798113600000"
+        },
+        "messageAttributes": {},
+        "md5OfBody": "x",
+        "eventSource": "aws:sqs",
+        "eventSourceARN": "arn:aws:sqs:us-east-1:123456789012:orders",
+        "awsRegion": "us-east-1"
+      }
+    ]
+  }
+]

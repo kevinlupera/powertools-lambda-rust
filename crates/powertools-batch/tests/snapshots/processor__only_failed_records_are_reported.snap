@@ -1,0 +1,14 @@
+---
+source: crates/powertools-batch/tests/processor.rs
+expression: response
+---
+{
+  "batchItemFailures": [
+    {
+      "itemIdentifier": "msg-1"
+    },
+    {
+      "itemIdentifier": "msg-2"
+    }
+  ]
+}

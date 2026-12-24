@@ -22,7 +22,8 @@ TypeScript, Java and .NET, the Rust way:
 
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
 AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler (available) →
-Parameters (available) → Batch.
+Parameters (available) → Batch (available). Next ideas: validation, data masking, feature
+flags and streaming.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -38,7 +39,7 @@ or speaking for the official Powertools projects.
 | Idempotency (DynamoDB) | `powertools-idempotency` | 0.1.0, ready to try |
 | Event Handler (API Gateway, ALB, Function URL) | `powertools-event-handler` | 0.1.0, ready to try |
 | Parameters (SSM, Secrets Manager, AppConfig, DynamoDB) | `powertools-parameters` | 0.1.0, ready to try |
-| Batch | | later |
+| Batch (SQS, Kinesis, DynamoDB Streams) | `powertools-batch` | 0.1.0, ready to try |
 
 ## Logger
 
@@ -303,6 +304,41 @@ Enable one feature per source: `parameters-ssm`, `parameters-secrets`, `paramete
 source. Not there yet: base64 and binary transforms, the module-level helpers and setting
 values. A full example is in `examples/config-parameters`.
 
+## Batch
+
+Process SQS, Kinesis or DynamoDB Streams batches and report only the records that failed.
+Without it, one bad record makes Lambda retry the whole batch: good records run twice and the
+bad one blocks the queue or the shard.
+
+```rust,ignore
+use lambda_runtime::{Error, LambdaEvent};
+use powertools_lambda::batch::{BatchProcessor, BatchResponse, SqsEvent, SqsRecord};
+
+async fn process_order(record: SqsRecord) -> Result<(), Error> {
+    let order: Order = record.json()?;
+    charge(order).await
+}
+
+async fn handler(event: LambdaEvent<SqsEvent>) -> Result<BatchResponse, Error> {
+    Ok(BatchProcessor::new()
+        .with_concurrency(4)                    // optional; 1 by default
+        .process(event.payload.records, process_order)
+        .await?)
+}
+```
+
+- Returns `{"batchItemFailures": [{"itemIdentifier": "..."}]}` with the SQS message ids, or the
+  Kinesis and DynamoDB Streams sequence numbers, of the records whose handler failed. The event
+  source mapping needs `FunctionResponseTypes: ["ReportBatchItemFailures"]`.
+- When every record fails, the whole batch fails, like Powertools
+  (`raise_on_entire_batch_failure(false)` to report them instead).
+- `SqsFifoProcessor` keeps FIFO order: after a failure the rest of the batch waits, or only the
+  rest of that message group with `skip_group_on_error(true)`.
+- `SqsRecord::json`, `KinesisRecord::data` and `json` (base64 decoded) and `DynamoDbRecord` with
+  `Keys`, `NewImage` and `OldImage` cover the usual reads.
+
+A full example is in `examples/orders-batch`.
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -347,6 +383,7 @@ crates/
   powertools-idempotency/  idempotent handlers with DynamoDB
   powertools-event-handler/  REST routing for API Gateway, ALB and Function URLs
   powertools-parameters/  cached SSM, Secrets Manager, AppConfig and DynamoDB values
+  powertools-batch/    partial batch responses for SQS, Kinesis and DynamoDB Streams
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
@@ -354,6 +391,7 @@ examples/
   orders-idempotency/  charge an order once, with DynamoDB or in memory
   todos-api/           REST API with the event handler
   config-parameters/   settings from SSM, Secrets Manager and AppConfig (needs AWS or Floci)
+  orders-batch/        SQS batch with partial failures
 scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo

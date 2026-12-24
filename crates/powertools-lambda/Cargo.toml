@@ -13,6 +13,7 @@ categories.workspace = true
 [features]
 default = ["logger"]
 logger = ["dep:powertools-logger"]
+batch = ["dep:powertools-batch"]
 parameters = ["dep:powertools-parameters"]
 parameters-ssm = ["parameters", "powertools-parameters/ssm"]
 parameters-secrets = ["parameters", "powertools-parameters/secrets"]
@@ -27,6 +28,7 @@ metrics = ["dep:powertools-metrics"]
 [dependencies]
 powertools-common.workspace = true
 powertools-logger = { workspace = true, optional = true }
+powertools-batch = { workspace = true, optional = true }
 powertools-parameters = { workspace = true, optional = true }
 powertools-event-handler = { workspace = true, optional = true }
 powertools-idempotency = { workspace = true, optional = true }

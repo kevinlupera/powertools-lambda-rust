@@ -1,0 +1,27 @@
+[package]
+name = "powertools-batch"
+description = "Partial batch responses for SQS, Kinesis and DynamoDB Streams in AWS Lambda functions in Rust, compatible with Powertools for AWS Lambda"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+base64.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+tokio = { workspace = true, features = ["time"] }
+lambda_runtime.workspace = true
+
+[lints]
+workspace = true
