@@ -11,6 +11,8 @@
 //! | `logger` (default) | [`logger`]: structured JSON logs | available |
 //! | `metrics` | [`metrics`]: CloudWatch Embedded Metric Format | available |
 //! | `tracer` | [`tracer`]: AWS X-Ray subsegments from `tracing` spans | available |
+//! | `idempotency` | [`idempotency`]: run a handler once per request (`idempotency-dynamodb` for DynamoDB) | available |
+//! | `event-handler` | [`event_handler`]: REST routes for API Gateway, ALB and Function URLs | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -59,4 +61,11 @@ pub mod tracer {
 #[cfg(feature = "idempotency")]
 pub mod idempotency {
     pub use powertools_idempotency::*;
+}
+
+/// REST routing for API Gateway REST and HTTP APIs, ALB and Function URLs. Enabled by the
+/// `event-handler` feature.
+#[cfg(feature = "event-handler")]
+pub mod event_handler {
+    pub use powertools_event_handler::*;
 }

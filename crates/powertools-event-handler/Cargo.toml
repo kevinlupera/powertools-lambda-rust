@@ -1,0 +1,28 @@
+[package]
+name = "powertools-event-handler"
+description = "REST routing for AWS Lambda in Rust behind API Gateway, ALB and Function URLs, compatible with the Powertools for AWS Lambda event handler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+lambda_http.workspace = true
+lambda_runtime.workspace = true
+percent-encoding.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tower-service.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+tokio.workspace = true
+tower-service.workspace = true
+
+[lints]
+workspace = true

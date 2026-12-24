@@ -1,0 +1,118 @@
+[
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/todos",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "POST",
+        "path": "/todos",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "body": "{\"title\":\"write the event handler docs\"}",
+    "isBase64Encoded": false
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/todos/1",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "GET",
+        "path": "/todos/1",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "body": null,
+    "isBase64Encoded": false
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/todos",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "GET",
+        "path": "/todos",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "body": null,
+    "isBase64Encoded": false
+  },
+  {
+    "version": "2.0",
+    "routeKey": "$default",
+    "rawPath": "/todos/42",
+    "rawQueryString": "",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "requestContext": {
+      "accountId": "123456789012",
+      "apiId": "local",
+      "domainName": "local.execute-api.us-east-1.amazonaws.com",
+      "domainPrefix": "local",
+      "http": {
+        "method": "GET",
+        "path": "/todos/42",
+        "protocol": "HTTP/1.1",
+        "sourceIp": "127.0.0.1",
+        "userAgent": "run-example"
+      },
+      "requestId": "local",
+      "routeKey": "$default",
+      "stage": "$default",
+      "time": "24/Dec/2026:12:00:00 +0000",
+      "timeEpoch": 1798113600000
+    },
+    "body": null,
+    "isBase64Encoded": false
+  }
+]

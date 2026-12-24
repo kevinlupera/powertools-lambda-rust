@@ -21,8 +21,8 @@ TypeScript, Java and .NET, the Rust way:
    people nor agents can merge something that breaks users.
 
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
-AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler → Parameters →
-Batch.
+AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler (available) →
+Parameters → Batch.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -36,7 +36,8 @@ or speaking for the official Powertools projects.
 | Metrics (Embedded Metric Format) | `powertools-metrics` | 0.1.0, ready to try |
 | Tracer (AWS X-Ray) | `powertools-tracer` | 0.1.0, ready to try |
 | Idempotency (DynamoDB) | `powertools-idempotency` | 0.1.0, ready to try |
-| Event Handler, Parameters | | next |
+| Event Handler (API Gateway, ALB, Function URL) | `powertools-event-handler` | 0.1.0, ready to try |
+| Parameters | | next |
 | Batch | | later |
 
 ## Logger
@@ -223,6 +224,53 @@ paths, indexes, multi-select lists and hashes and `powertools_json()`; other JME
 the local cache and `response_hook` are not there yet. A full example is in
 `examples/orders-idempotency`.
 
+## Event Handler
+
+Route REST requests to handlers in one Lambda, with one router for API Gateway REST and HTTP
+APIs, Application Load Balancers and Function URLs. It builds on `lambda_http`, which converts
+each event source to an `http::Request` and the response back to that source's format.
+
+```rust,ignore
+use lambda_runtime::{Error, tower::ServiceBuilder};
+use powertools_lambda::PowertoolsLayer;
+use powertools_lambda::event_handler::{CorsConfig, Json, RouteRequest, Router, ServiceError, StatusCode};
+
+async fn get_todo(request: RouteRequest) -> Result<Json<Todo>, ServiceError> {
+    let id = request.path_param("todo_id").unwrap_or_default();
+    find(id).map(Json).ok_or_else(|| ServiceError::not_found(format!("todo {id} not found")))
+}
+
+async fn create_todo(request: RouteRequest) -> Result<(StatusCode, Json<Todo>), Error> {
+    let new: NewTodo = request.json()?; // 400 with a message when the body is not valid
+    Ok((StatusCode::CREATED, Json(save(new).await?)))
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Error> {
+    let app = Router::new()
+        .get("/todos/<todo_id>", get_todo)
+        .post("/todos", create_todo)
+        .with_cors(CorsConfig::new().allow_origin("https://www.example.com"));
+    let service = ServiceBuilder::new()
+        .layer(PowertoolsLayer::new())          // logs with cold start and request id
+        .service(app.into_lambda_service());
+    lambda_runtime::run(service).await
+}
+```
+
+- Path parameters (`<todo_id>` or `{todo_id}`), `query`, `header`, `json` and the raw
+  `lambda_http::Request` on `RouteRequest`.
+- `ServiceError::bad_request`, `not_found` and the rest answer with Powertools' error body
+  (`{"statusCode": 404, "message": "..."}`); unknown routes get `404 Not found` or your
+  `not_found` handler; `exception_handler::<MyError>` maps your own error types.
+- `with_cors` adds the CORS headers Powertools sends and answers preflight `OPTIONS` requests;
+  `with_strip_prefix("/v1")` removes a custom domain base path. REST API stages are removed for
+  you.
+- Without the Powertools layer, `lambda_http::run(app)` also works.
+
+Not there yet: OpenAPI and validation, compression, binary responses, route middlewares and
+other event sources. A full example is in `examples/todos-api`.
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -265,11 +313,13 @@ crates/
   powertools-metrics/  CloudWatch metrics in Embedded Metric Format
   powertools-tracer/   AWS X-Ray subsegments from tracing spans
   powertools-idempotency/  idempotent handlers with DynamoDB
+  powertools-event-handler/  REST routing for API Gateway, ALB and Function URLs
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
   payments-tracer/     logger and X-Ray tracer together
   orders-idempotency/  charge an order once, with DynamoDB or in memory
+  todos-api/           REST API with the event handler
 scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo

@@ -1,0 +1,51 @@
+---
+source: crates/powertools-event-handler/tests/router.rs
+expression: shapes
+---
+{
+  "RestApi": {
+    "statusCode": 200,
+    "headers": {},
+    "multiValueHeaders": {
+      "content-type": [
+        "application/json"
+      ]
+    },
+    "body": "{\"id\":\"7\"}",
+    "isBase64Encoded": false
+  },
+  "HttpApi": {
+    "statusCode": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "multiValueHeaders": {},
+    "body": "{\"id\":\"7\"}",
+    "isBase64Encoded": false,
+    "cookies": []
+  },
+  "Alb": {
+    "statusCode": 200,
+    "statusDescription": "200 OK",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "multiValueHeaders": {
+      "content-type": [
+        "application/json"
+      ]
+    },
+    "body": "{\"id\":\"7\"}",
+    "isBase64Encoded": false
+  },
+  "FunctionUrl": {
+    "statusCode": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "multiValueHeaders": {},
+    "body": "{\"id\":\"7\"}",
+    "isBase64Encoded": false,
+    "cookies": []
+  }
+}
