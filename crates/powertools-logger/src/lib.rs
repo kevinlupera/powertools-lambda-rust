@@ -18,6 +18,10 @@
 //! | `POWERTOOLS_SERVICE_NAME` | Value of the `service` key | `service_undefined` |
 //! | `POWERTOOLS_LOG_LEVEL` | Minimum level written | `AWS_LAMBDA_LOG_LEVEL`, then `INFO` |
 //!
+//! Logs from the runtime, HTTP, TLS and AWS SDK crates ([`LIBRARY_TARGETS`]) stay at `WARN` even
+//! when the function logs at `DEBUG`, so the function's own logs are not buried. Change it with
+//! [`Logger::with_library_level`].
+//!
 //! # Example
 //!
 //! ```no_run
@@ -49,5 +53,5 @@ mod visitor;
 pub use clock::{Clock, SystemClock};
 pub use json_layer::{IGNORED_SPANS, PowertoolsJsonLayer, RESERVED_KEYS};
 pub use level::parse_level;
-pub use logger::{Logger, LoggerError};
+pub use logger::{LIBRARY_TARGETS, Logger, LoggerError};
 pub use tracing_subscriber::filter::LevelFilter;

@@ -1,5 +1,5 @@
 use powertools_common::ServiceConfig;
-use tracing_subscriber::filter::{Filtered, LevelFilter};
+use tracing_subscriber::filter::{Filtered, LevelFilter, Targets};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::{SubscriberInitExt, TryInitError};
 use tracing_subscriber::{Layer, Registry};
@@ -14,6 +14,28 @@ pub enum LoggerError {
     #[error("a global tracing subscriber is already installed")]
     AlreadyInitialized(#[from] TryInitError),
 }
+
+/// Crates whose logs are kept at [`Logger::library_level`] (WARN by default), however verbose
+/// the function's own level is. These are the runtime, HTTP, TLS and AWS SDK crates a Lambda
+/// function pulls in; their DEBUG output is noise in the function's logs. Each entry matches
+/// targets that start with it, so `aws_sdk` covers every `aws_sdk_*` crate.
+pub const LIBRARY_TARGETS: &[&str] = &[
+    "lambda_runtime",
+    "hyper",
+    "h2",
+    "tower",
+    "tokio",
+    "mio",
+    "want",
+    "rustls",
+    "reqwest",
+    "aws_smithy",
+    "aws_config",
+    "aws_sdk",
+    "aws_sigv4",
+    "aws_credential_types",
+    "aws_runtime",
+];
 
 /// Builder for the Powertools JSON logger.
 ///
@@ -32,6 +54,7 @@ pub enum LoggerError {
 pub struct Logger {
     service: String,
     level: LevelFilter,
+    library_level: LevelFilter,
 }
 
 impl Logger {
@@ -53,7 +76,11 @@ impl Logger {
             .find_map(|key| lookup(key).as_deref().and_then(parse_level))
             .unwrap_or(LevelFilter::INFO);
         let service = ServiceConfig::from_lookup(lookup).service_name;
-        Self { service, level }
+        Self {
+            service,
+            level,
+            library_level: LevelFilter::WARN,
+        }
     }
 
     /// Overrides the `service` key.
@@ -70,6 +97,14 @@ impl Logger {
         self
     }
 
+    /// Sets the most verbose level kept for the crates in [`LIBRARY_TARGETS`]. Defaults to
+    /// `WARN`. It never makes them more verbose than [`level`](Self::level).
+    #[must_use]
+    pub fn with_library_level(mut self, level: LevelFilter) -> Self {
+        self.library_level = level;
+        self
+    }
+
     /// The value written in the `service` key.
     #[must_use]
     pub fn service(&self) -> &str {
@@ -82,13 +117,31 @@ impl Logger {
         self.level
     }
 
+    /// The most verbose level kept for the crates in [`LIBRARY_TARGETS`].
+    #[must_use]
+    pub fn library_level(&self) -> LevelFilter {
+        self.library_level
+    }
+
+    /// The filter the logger applies: the function's level for its own code, and the stricter
+    /// of that and [`library_level`](Self::library_level) for [`LIBRARY_TARGETS`].
+    #[must_use]
+    pub fn filter(&self) -> Targets {
+        let library = self.level.min(self.library_level);
+        LIBRARY_TARGETS.iter().fold(
+            Targets::new().with_default(self.level),
+            |targets, target| targets.with_target(*target, library),
+        )
+    }
+
     /// Returns the logger as a filtered layer, to combine it with other layers.
     #[must_use]
-    pub fn into_layer<S>(self) -> Filtered<PowertoolsJsonLayer, LevelFilter, S>
+    pub fn into_layer<S>(self) -> Filtered<PowertoolsJsonLayer, Targets, S>
     where
         S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
     {
-        PowertoolsJsonLayer::new(self.service).with_filter(self.level)
+        let filter = self.filter();
+        PowertoolsJsonLayer::new(self.service).with_filter(filter)
     }
 
     /// Installs the logger as the global `tracing` subscriber.
@@ -128,6 +181,24 @@ mod tests {
             _ => None,
         });
         assert_eq!(logger.level(), LevelFilter::WARN);
+    }
+
+    #[test]
+    fn library_level_never_exceeds_function_level() {
+        let logger =
+            Logger::from_lookup(|_| Some("ERROR".into())).with_library_level(LevelFilter::DEBUG);
+        let filter = logger.filter();
+        assert!(!filter.would_enable("hyper_util::client", &tracing::Level::WARN));
+        assert!(filter.would_enable("hyper_util::client", &tracing::Level::ERROR));
+    }
+
+    #[test]
+    fn libraries_stay_at_warn_when_function_is_at_debug() {
+        let filter = Logger::from_lookup(|_| Some("DEBUG".into())).filter();
+        assert!(filter.would_enable("my_function", &tracing::Level::DEBUG));
+        assert!(!filter.would_enable("hyper_util::client::pool", &tracing::Level::DEBUG));
+        assert!(!filter.would_enable("lambda_runtime::runtime", &tracing::Level::INFO));
+        assert!(filter.would_enable("aws_sdk_dynamodb::operation", &tracing::Level::WARN));
     }
 
     #[test]

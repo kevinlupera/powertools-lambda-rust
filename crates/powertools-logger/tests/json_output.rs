@@ -98,3 +98,33 @@ fn invocation_context_and_cold_start_reach_every_line() {
 
     insta::assert_json_snapshot!(lines, {"[].location" => "[location]"});
 }
+
+#[test]
+fn library_debug_logs_are_left_out_at_debug_level() {
+    let buffer = support::Buffer::default();
+    let logger = powertools_logger::Logger::from_lookup(|key| match key {
+        "POWERTOOLS_SERVICE_NAME" => Some("orders".into()),
+        "POWERTOOLS_LOG_LEVEL" => Some("DEBUG".into()),
+        _ => None,
+    });
+    let layer = powertools_logger::PowertoolsJsonLayer::new(logger.service())
+        .with_writer(buffer.clone())
+        .with_clock(support::fixed_clock);
+    let subscriber =
+        tracing_subscriber::layer::SubscriberExt::with(tracing_subscriber::registry(), {
+            use tracing_subscriber::Layer as _;
+            layer.with_filter(logger.filter())
+        });
+    tracing::subscriber::with_default(subscriber, || {
+        tracing::debug!(target: "hyper_util::client::legacy::pool", "pooling idle connection");
+        tracing::debug!(target: "lambda_runtime::runtime", "received invocation");
+        tracing::warn!(target: "hyper_util::client::legacy::pool", "connection reset");
+        tracing::debug!("function debug log");
+    });
+    let messages: Vec<_> = buffer
+        .lines()
+        .iter()
+        .map(|l| l["message"].clone())
+        .collect();
+    assert_eq!(messages, vec!["connection reset", "function debug log"]);
+}
