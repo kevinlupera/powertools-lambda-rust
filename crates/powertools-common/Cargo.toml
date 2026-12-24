@@ -10,6 +10,9 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
+base64.workspace = true
+flate2.workspace = true
+serde_json.workspace = true
 lambda_runtime.workspace = true
 tower-layer.workspace = true
 tower-service.workspace = true
@@ -19,7 +22,6 @@ pin-project-lite.workspace = true
 [dev-dependencies]
 proptest.workspace = true
 tokio.workspace = true
-serde_json.workspace = true
 
 [lints]
 workspace = true

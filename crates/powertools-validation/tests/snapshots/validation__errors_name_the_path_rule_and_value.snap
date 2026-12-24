@@ -1,0 +1,5 @@
+---
+source: crates/powertools-validation/tests/validation.rs
+expression: error.to_string()
+---
+Failed schema validation. Error: "sku" is a required property, Path: ["items", "1"]

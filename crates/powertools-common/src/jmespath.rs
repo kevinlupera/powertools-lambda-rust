@@ -1,31 +1,53 @@
-//! The part of JMESPath that Powertools users write in `event_key_jmespath` and
-//! `payload_validation_jmespath`, plus Powertools' `powertools_json()` function.
+//! The part of JMESPath that Powertools users write in `event_key_jmespath`, validation
+//! envelopes and feature flag contexts, plus Powertools' own functions.
 
 use std::fmt;
+use std::io::Read as _;
 
+use base64::Engine as _;
 use serde_json::{Map, Value};
 
-use crate::error::IdempotencyError;
+/// An expression outside the supported subset.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyPathError {
+    /// The expression.
+    pub expression: String,
+    /// What is wrong with it.
+    pub reason: String,
+}
 
-/// A parsed expression that picks the part of the event used as the idempotency key.
+impl fmt::Display for KeyPathError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "invalid JMESPath expression {:?}: {}",
+            self.expression, self.reason
+        )
+    }
+}
+
+impl std::error::Error for KeyPathError {}
+
+/// A parsed JMESPath expression that picks part of an event.
 ///
-/// Supported, which covers the Powertools docs examples:
+/// Supported, which covers the Powertools docs and built-in envelopes:
 ///
 /// - field paths: `body`, `requestContext.requestId`, `"quoted-key".id`
-/// - array indexes: `Records[0].messageId`
+/// - array indexes: `Records[0].messageId`, and projections: `Records[*].messageId`
 /// - multi-select lists and hashes: `[user_id, product_id]`, `{user: user_id, id: id}`
-/// - `powertools_json(expr)`, which parses a JSON string such as an API Gateway `body`:
-///   `powertools_json(body).[user_id, product_id]`
+/// - pipes and the current node: `Records[0].Sns.Message | powertools_json(@)`
+/// - Powertools' functions: `powertools_json(expr)` (parse a JSON string, such as an API
+///   Gateway `body`), `powertools_base64(expr)` and `powertools_base64_gzip(expr)`
 ///
 /// Anything else (filters, slices, other functions) is rejected when the expression is parsed.
 ///
 /// ```
-/// use powertools_idempotency::KeyPath;
+/// use powertools_common::KeyPath;
 /// use serde_json::json;
 ///
-/// let path = KeyPath::parse("powertools_json(body).[user, product]").unwrap();
-/// let event = json!({"body": "{\"user\": \"u1\", \"product\": \"p9\", \"qty\": 2}"});
-/// assert_eq!(path.search(&event), json!(["u1", "p9"]));
+/// let path = KeyPath::parse("Records[*].powertools_json(body).order_id").unwrap();
+/// let event = json!({"Records": [{"body": "{\"order_id\": 1}"}, {"body": "{\"order_id\": 2}"}]});
+/// assert_eq!(path.search(&event), json!([1, 2]));
 /// ```
 #[derive(Clone, PartialEq)]
 pub struct KeyPath {
@@ -45,15 +67,27 @@ impl fmt::Display for KeyPath {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Function {
+    Json,
+    Base64,
+    Base64Gzip,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 enum Expr {
+    Current,
     Field(String),
     Index(i64),
     /// `left.right` or `left[index]`: evaluate `right` on the result of `left`.
+    Sub(Box<Expr>, Box<Expr>),
+    /// `left[*]right`: evaluate `right` on each element of `left`, dropping nulls.
+    Projection(Box<Expr>, Box<Expr>),
+    /// `left | right`: evaluate `right` on the whole result of `left`.
     Pipe(Box<Expr>, Box<Expr>),
     List(Vec<Expr>),
     Hash(Vec<(String, Expr)>),
-    PowertoolsJson(Box<Expr>),
+    Call(Function, Box<Expr>),
 }
 
 impl KeyPath {
@@ -61,23 +95,22 @@ impl KeyPath {
     ///
     /// # Errors
     ///
-    /// [`IdempotencyError::InvalidExpression`] for syntax outside the supported subset.
-    pub fn parse(source: &str) -> Result<Self, IdempotencyError> {
+    /// [`KeyPathError`] for syntax outside the supported subset.
+    pub fn parse(source: &str) -> Result<Self, KeyPathError> {
         let mut parser = Parser {
             chars: source.chars().collect(),
             pos: 0,
         };
         let expr = parser
-            .expression()
+            .pipe()
             .and_then(|expr| {
-                parser.skip_ws();
-                if parser.pos == parser.chars.len() {
+                if parser.peek().is_none() {
                     Ok(expr)
                 } else {
                     Err(format!("unexpected `{}`", parser.chars[parser.pos]))
                 }
             })
-            .map_err(|reason| IdempotencyError::InvalidExpression {
+            .map_err(|reason| KeyPathError {
                 expression: source.to_string(),
                 reason,
             })?;
@@ -94,8 +127,34 @@ impl KeyPath {
     }
 }
 
+fn call(function: Function, value: Value) -> Value {
+    let Value::String(text) = value else {
+        return Value::Null;
+    };
+    match function {
+        Function::Json => serde_json::from_str(&text).unwrap_or(Value::Null),
+        Function::Base64 => base64::engine::general_purpose::STANDARD
+            .decode(text.trim())
+            .ok()
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .map_or(Value::Null, Value::String),
+        Function::Base64Gzip => base64::engine::general_purpose::STANDARD
+            .decode(text.trim())
+            .ok()
+            .and_then(|bytes| {
+                let mut out = String::new();
+                flate2::read::GzDecoder::new(bytes.as_slice())
+                    .read_to_string(&mut out)
+                    .ok()
+                    .map(|_| out)
+            })
+            .map_or(Value::Null, Value::String),
+    }
+}
+
 fn eval(expr: &Expr, value: &Value) -> Value {
     match expr {
+        Expr::Current => value.clone(),
         Expr::Field(name) => value.get(name).cloned().unwrap_or(Value::Null),
         Expr::Index(index) => match value {
             Value::Array(items) => {
@@ -109,7 +168,7 @@ fn eval(expr: &Expr, value: &Value) -> Value {
             }
             _ => Value::Null,
         },
-        Expr::Pipe(left, right) => {
+        Expr::Sub(left, right) => {
             let left = eval(left, value);
             if left.is_null() {
                 Value::Null
@@ -117,6 +176,17 @@ fn eval(expr: &Expr, value: &Value) -> Value {
                 eval(right, &left)
             }
         }
+        Expr::Projection(left, right) => match eval(left, value) {
+            Value::Array(items) => Value::Array(
+                items
+                    .iter()
+                    .map(|item| eval(right, item))
+                    .filter(|v| !v.is_null())
+                    .collect(),
+            ),
+            _ => Value::Null,
+        },
+        Expr::Pipe(left, right) => eval(right, &eval(left, value)),
         Expr::List(items) => {
             if value.is_null() {
                 return Value::Null;
@@ -133,10 +203,7 @@ fn eval(expr: &Expr, value: &Value) -> Value {
             }
             Value::Object(map)
         }
-        Expr::PowertoolsJson(inner) => match eval(inner, value) {
-            Value::String(text) => serde_json::from_str(&text).unwrap_or(Value::Null),
-            _ => Value::Null,
-        },
+        Expr::Call(function, inner) => call(*function, eval(inner, value)),
     }
 }
 
@@ -159,6 +226,21 @@ impl Parser {
         self.chars.get(self.pos).copied()
     }
 
+    fn peek_at(&self, offset: usize) -> Option<char> {
+        let mut i = self.pos;
+        let mut seen = 0;
+        loop {
+            while self.chars.get(i).is_some_and(|c| c.is_whitespace()) {
+                i += 1;
+            }
+            if seen == offset {
+                return self.chars.get(i).copied();
+            }
+            i += 1;
+            seen += 1;
+        }
+    }
+
     fn eat(&mut self, c: char) -> bool {
         if self.peek() == Some(c) {
             self.pos += 1;
@@ -176,18 +258,38 @@ impl Parser {
         }
     }
 
-    /// `expression := primary ( "." step | "[" number "]" )*`
+    /// `pipe := chain ( "|" chain )*`
+    fn pipe(&mut self) -> ParseResult<Expr> {
+        let mut expr = self.expression()?;
+        while self.eat('|') {
+            let right = self.expression()?;
+            expr = Expr::Pipe(Box::new(expr), Box::new(right));
+        }
+        Ok(expr)
+    }
+
     fn expression(&mut self) -> ParseResult<Expr> {
-        let mut expr = self.primary()?;
+        let primary = self.primary()?;
+        self.chain(primary)
+    }
+
+    /// Steps after a primary: `.step`, `[n]` and `[*]` (which takes every later step).
+    fn chain(&mut self, mut expr: Expr) -> ParseResult<Expr> {
         loop {
             if self.eat('.') {
                 let step = self.step()?;
-                expr = Expr::Pipe(Box::new(expr), Box::new(step));
+                expr = Expr::Sub(Box::new(expr), Box::new(step));
+            } else if self.peek() == Some('[') && self.peek_at(1) == Some('*') {
+                self.pos += 1;
+                self.expect('*')?;
+                self.expect(']')?;
+                let right = self.chain(Expr::Current)?;
+                return Ok(Expr::Projection(Box::new(expr), Box::new(right)));
             } else if self.peek() == Some('[') && self.is_index_ahead() {
                 self.pos += 1;
                 let index = self.number()?;
                 self.expect(']')?;
-                expr = Expr::Pipe(Box::new(expr), Box::new(Expr::Index(index)));
+                expr = Expr::Sub(Box::new(expr), Box::new(Expr::Index(index)));
             } else {
                 return Ok(expr);
             }
@@ -205,6 +307,11 @@ impl Parser {
 
     fn primary(&mut self) -> ParseResult<Expr> {
         match self.peek() {
+            Some('@') => {
+                self.pos += 1;
+                Ok(Expr::Current)
+            }
+            Some('[') if self.peek_at(1) == Some('*') => Ok(Expr::Current),
             Some('[') if self.is_index_ahead() => {
                 self.pos += 1;
                 let index = self.number()?;
@@ -219,13 +326,8 @@ impl Parser {
     }
 
     fn is_index_ahead(&self) -> bool {
-        let mut i = self.pos + 1;
-        while self.chars.get(i).is_some_and(|c| c.is_whitespace()) {
-            i += 1;
-        }
-        self.chars
-            .get(i)
-            .is_some_and(|c| c.is_ascii_digit() || *c == '-')
+        self.peek_at(1)
+            .is_some_and(|c| c.is_ascii_digit() || c == '-')
     }
 
     fn number(&mut self) -> ParseResult<i64> {
@@ -244,9 +346,9 @@ impl Parser {
 
     fn list(&mut self) -> ParseResult<Expr> {
         self.expect('[')?;
-        let mut items = vec![self.expression()?];
+        let mut items = vec![self.pipe()?];
         while self.eat(',') {
-            items.push(self.expression()?);
+            items.push(self.pipe()?);
         }
         self.expect(']')?;
         Ok(Expr::List(items))
@@ -258,7 +360,7 @@ impl Parser {
         loop {
             let key = self.identifier()?;
             self.expect(':')?;
-            entries.push((key, self.expression()?));
+            entries.push((key, self.pipe()?));
             if !self.eat(',') {
                 break;
             }
@@ -277,8 +379,7 @@ impl Parser {
                         return Ok(name);
                     }
                     Some('\\') => {
-                        let escaped = self.chars.get(self.pos + 1).copied();
-                        let Some(escaped) = escaped else {
+                        let Some(escaped) = self.chars.get(self.pos + 1).copied() else {
                             return Err("unterminated quoted identifier".into());
                         };
                         name.push(escaped);
@@ -304,7 +405,7 @@ impl Parser {
         if start == self.pos {
             return Err(match self.chars.get(self.pos) {
                 Some(c) => format!(
-                    "unexpected `{c}`; only fields, indexes, multi-selects and powertools_json() are supported"
+                    "unexpected `{c}`; only fields, indexes, projections, multi-selects, pipes and powertools_* functions are supported"
                 ),
                 None => "expression ends too early".into(),
             });
@@ -319,15 +420,20 @@ impl Parser {
         let quoted = self.peek() == Some('"');
         let name = self.identifier()?;
         if !quoted && self.peek() == Some('(') {
-            if name != "powertools_json" {
-                return Err(format!(
-                    "function `{name}` is not supported; only powertools_json()"
-                ));
-            }
+            let function = match name.as_str() {
+                "powertools_json" => Function::Json,
+                "powertools_base64" => Function::Base64,
+                "powertools_base64_gzip" => Function::Base64Gzip,
+                other => {
+                    return Err(format!(
+                        "function `{other}` is not supported; only powertools_json, powertools_base64 and powertools_base64_gzip"
+                    ));
+                }
+            };
             self.pos += 1;
-            let inner = self.expression()?;
+            let inner = self.pipe()?;
             self.expect(')')?;
-            return Ok(Expr::PowertoolsJson(Box::new(inner)));
+            return Ok(Expr::Call(function, Box::new(inner)));
         }
         Ok(Expr::Field(name))
     }
@@ -337,6 +443,7 @@ impl Parser {
 mod tests {
     use super::*;
     use serde_json::json;
+    use std::io::Write as _;
 
     fn search(expr: &str, value: &Value) -> Value {
         KeyPath::parse(expr)
@@ -363,30 +470,48 @@ mod tests {
         assert_eq!(search("\"dash-key\".id", &event), json!(7));
         assert_eq!(search("missing.deeper", &event), Value::Null);
         assert_eq!(search("missing.[a, b]", &event), Value::Null);
+        assert_eq!(search("Records[*].messageId", &event), json!(["m1", "m2"]));
+        assert_eq!(search("@.user_id", &event), json!("u"));
     }
 
     #[test]
-    fn powertools_json_parses_bodies() {
+    fn powertools_functions_and_pipes() {
         let event = json!({"body": "{\"order\": {\"id\": 5}}"});
         assert_eq!(search("powertools_json(body).order.id", &event), json!(5));
-        assert_eq!(
-            search("powertools_json(body)", &event),
-            json!({"order": {"id": 5}})
-        );
         assert_eq!(search("powertools_json(nope)", &event), Value::Null);
+
+        let sns = json!({"Records": [{"Sns": {"Message": "{\"a\": 1}"}}]});
+        assert_eq!(
+            search("Records[0].Sns.Message | powertools_json(@)", &sns),
+            json!({"a": 1})
+        );
+
+        let kinesis = json!({"Records": [{"kinesis": {"data": "eyJ0IjogMX0="}}]});
+        assert_eq!(
+            search(
+                "Records[*].kinesis.powertools_json(powertools_base64(data))",
+                &kinesis
+            ),
+            json!([{"t": 1}])
+        );
+
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(br#"{"logEvents": [{"message": "hi"}, {"message": "yo"}]}"#)
+            .unwrap();
+        let data = base64::engine::general_purpose::STANDARD.encode(gz.finish().unwrap());
+        let logs = json!({"awslogs": {"data": data}});
+        assert_eq!(
+            search(
+                "awslogs.powertools_base64_gzip(data) | powertools_json(@).logEvents[*]",
+                &logs
+            ),
+            json!([{"message": "hi"}, {"message": "yo"}])
+        );
     }
 
     #[test]
     fn unsupported_syntax_is_rejected() {
-        for bad in [
-            "Records[*].id",
-            "a[?b == `1`]",
-            "length(a)",
-            "a[0:2]",
-            "",
-            "a.",
-            "a | b",
-        ] {
+        for bad in ["a[?b == `1`]", "length(a)", "a[0:2]", "", "a.", "a ||| b"] {
             assert!(KeyPath::parse(bad).is_err(), "{bad} should be rejected");
         }
     }

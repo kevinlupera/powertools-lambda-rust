@@ -15,6 +15,7 @@
 mod cold_start;
 mod config;
 mod hooks;
+mod jmespath;
 mod layer;
 mod targets;
 pub mod xray;
@@ -22,5 +23,6 @@ pub mod xray;
 pub use cold_start::ColdStart;
 pub use config::{DEFAULT_SERVICE_NAME, ServiceConfig};
 pub use hooks::{Invocation, InvocationHook};
+pub use jmespath::{KeyPath, KeyPathError};
 pub use layer::{POWERTOOLS_SPAN_NAME, PowertoolsFuture, PowertoolsLayer, PowertoolsService};
 pub use targets::{LIBRARY_TARGETS, TRACER_EVENT_TARGET, is_library_target};

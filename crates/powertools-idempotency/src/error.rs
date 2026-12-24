@@ -59,3 +59,12 @@ pub enum RunError<E> {
     #[error(transparent)]
     Idempotency(#[from] IdempotencyError),
 }
+
+impl From<powertools_common::KeyPathError> for IdempotencyError {
+    fn from(error: powertools_common::KeyPathError) -> Self {
+        Self::InvalidExpression {
+            expression: error.expression,
+            reason: error.reason,
+        }
+    }
+}

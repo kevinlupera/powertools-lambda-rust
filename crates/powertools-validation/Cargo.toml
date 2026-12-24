@@ -1,0 +1,30 @@
+[package]
+name = "powertools-validation"
+description = "JSON Schema validation of AWS Lambda events and responses in Rust, with Powertools envelopes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+jsonschema.workspace = true
+lambda_runtime.workspace = true
+powertools-common.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tower-layer.workspace = true
+tower-service.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+flate2.workspace = true
+insta.workspace = true
+proptest.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

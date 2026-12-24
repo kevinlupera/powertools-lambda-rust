@@ -1,0 +1,49 @@
+[
+  {
+    "version": "0",
+    "id": "e1",
+    "detail-type": "OrderPlaced",
+    "source": "shop.orders",
+    "account": "123456789012",
+    "time": "2026-12-24T20:00:00Z",
+    "region": "us-east-1",
+    "resources": [],
+    "detail": {
+      "order_id": "o-100",
+      "customer_id": "c-1",
+      "items": [
+        {
+          "sku": "book",
+          "quantity": 2,
+          "price": 12.5
+        }
+      ]
+    }
+  },
+  {
+    "version": "0",
+    "id": "e1",
+    "detail-type": "OrderPlaced",
+    "source": "shop.orders",
+    "account": "123456789012",
+    "time": "2026-12-24T20:00:00Z",
+    "region": "us-east-1",
+    "resources": [],
+    "detail": {
+      "order_id": "o-101",
+      "customer_id": "c-2",
+      "items": [
+        {
+          "sku": "pen",
+          "quantity": 10,
+          "price": 1.2
+        },
+        {
+          "sku": "ink",
+          "quantity": 1,
+          "price": 4.0
+        }
+      ]
+    }
+  }
+]

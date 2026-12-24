@@ -1,6 +1,6 @@
 # powertools-lambda (Rust)
 
-> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF, AWS X-Ray tracing from `tracing` spans, idempotency with DynamoDB, REST routing for API Gateway, ALB and Function URLs, cached parameters from SSM, Secrets Manager, AppConfig and DynamoDB, and partial batch responses for SQS, Kinesis and DynamoDB Streams.
+> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF, AWS X-Ray tracing from `tracing` spans, idempotency with DynamoDB, REST routing for API Gateway, ALB and Function URLs, cached parameters from SSM, Secrets Manager, AppConfig and DynamoDB, partial batch responses for SQS, Kinesis and DynamoDB Streams, and JSON Schema validation with envelopes. Planned: feature flags.
 
 ## Use it in a function
 
@@ -58,6 +58,14 @@
 - `BatchProcessor::new().with_concurrency(n).raise_on_entire_batch_failure(bool)`; `SqsFifoProcessor::new().skip_group_on_error(bool)`.
 - Response `{"batchItemFailures":[{"itemIdentifier":...}]}`; needs `ReportBatchItemFailures` on the event source mapping. Errors: `BatchError::{AllRecordsFailed, MissingIdentifier}`.
 
+## Validation
+
+- Enable feature `validation`. `Schema::new(&json)?` or `Schema::from_json(include_str!(...))?`; `schema.validate(&value)` → `Result<(), Box<SchemaValidationError>>` (`message`, `path`, `rule`, `value`, `errors`); `schema.validate_json(text)`.
+- `Validator::new(schema).with_envelope(envelopes::SQS)?.validate(&event)?` returns the unwrapped payload; list envelopes check each item.
+- `envelopes::{API_GATEWAY_REST, API_GATEWAY_HTTP, SQS, SNS, EVENTBRIDGE, CLOUDWATCH_EVENTS_SCHEDULED, KINESIS_DATA_STREAM, CLOUDWATCH_LOGS}`.
+- `ValidationLayer::new().inbound(validator).outbound(validator)` around a `LambdaEvent<T: Serialize>` service with a `Serialize` response.
+- `powertools_lambda::KeyPath` (JMESPath subset in `powertools-common`): paths, `[n]`, `[*]`, multi-selects, `|`, `@`, `powertools_json`, `powertools_base64`, `powertools_base64_gzip`.
+
 ## Output
 
 One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, ms, UTC), `service`, `cold_start`, `function_name`, `function_memory_size`, `function_arn`, `function_request_id`, `xray_trace_id`, then event and span fields.
@@ -77,6 +85,7 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - `powertools_lambda::event_handler::{Router, RouteRequest, ServiceError, CorsConfig, Json, IntoResponse, Handler, StatusCode, Method, Body, Request, Response}`.
 - `powertools_lambda::parameters::{Provider, GetOptions, ParameterStore, FetchOptions, MemoryStore, ParametersError, SsmStore, SecretsStore, AppConfigStore, DynamoDbStore}`.
 - `powertools_lambda::batch::{BatchProcessor, SqsFifoProcessor, BatchResponse, BatchItemFailure, BatchError, BatchRecord, SqsEvent, SqsRecord, KinesisEvent, KinesisRecord, KinesisData, DynamoDbEvent, DynamoDbRecord, DynamoDbChange}`.
+- `powertools_lambda::validation::{Schema, Validator, ValidationLayer, ValidationService, SchemaValidationError, ValidationError, envelopes}`.
 - `powertools_lambda::idempotency::{Idempotency, IdempotencyConfig, IdempotencyLayer, IdempotencyError, RunError, KeyPath, MemoryStore, DynamoDbStore, PersistenceStore, DataRecord, Status, hash_payload, python_json}`.
 
 ## Files
@@ -90,4 +99,5 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - skills/powertools-rust-event-handler/SKILL.md: build a REST API on a Rust Lambda
 - skills/powertools-rust-parameters/SKILL.md: read cached settings and secrets in a Rust Lambda
 - skills/powertools-rust-batch/SKILL.md: process SQS, Kinesis or DynamoDB Streams batches with partial failures
+- skills/powertools-rust-validation/SKILL.md: validate events and responses with JSON Schema
 - examples/hello-logger: runnable example (`scripts/run-example.sh`)

@@ -15,6 +15,7 @@
 //! | `event-handler` | [`event_handler`]: REST routes for API Gateway, ALB and Function URLs | available |
 //! | `parameters` | [`parameters`]: cached values from SSM, Secrets Manager, AppConfig, DynamoDB | available |
 //! | `batch` | [`batch`]: partial batch responses for SQS, Kinesis and DynamoDB Streams | available |
+//! | `validation` | [`validation`]: JSON Schema validation of events and responses | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -37,7 +38,7 @@
 //! ```
 
 pub use powertools_common::{
-    ColdStart, Invocation, InvocationHook, PowertoolsLayer, ServiceConfig,
+    ColdStart, Invocation, InvocationHook, KeyPath, KeyPathError, PowertoolsLayer, ServiceConfig,
 };
 
 /// Structured JSON logging. Enabled by the `logger` feature.
@@ -84,4 +85,11 @@ pub mod parameters {
 #[cfg(feature = "batch")]
 pub mod batch {
     pub use powertools_batch::*;
+}
+
+/// JSON Schema validation of events and responses, with envelopes. Enabled by the `validation`
+/// feature.
+#[cfg(feature = "validation")]
+pub mod validation {
+    pub use powertools_validation::*;
 }

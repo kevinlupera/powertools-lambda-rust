@@ -22,8 +22,8 @@ TypeScript, Java and .NET, the Rust way:
 
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
 AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler (available) →
-Parameters (available) → Batch (available). Next ideas: validation, data masking, feature
-flags and streaming.
+Parameters (available) → Batch (available) → Validation (available) → Feature Flags. Next
+ideas: data masking and streaming.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -40,6 +40,8 @@ or speaking for the official Powertools projects.
 | Event Handler (API Gateway, ALB, Function URL) | `powertools-event-handler` | 0.1.0, ready to try |
 | Parameters (SSM, Secrets Manager, AppConfig, DynamoDB) | `powertools-parameters` | 0.1.0, ready to try |
 | Batch (SQS, Kinesis, DynamoDB Streams) | `powertools-batch` | 0.1.0, ready to try |
+| Validation (JSON Schema, envelopes) | `powertools-validation` | 0.1.0, ready to try |
+| Feature Flags | | next |
 
 ## Logger
 
@@ -339,6 +341,37 @@ async fn handler(event: LambdaEvent<SqsEvent>) -> Result<BatchResponse, Error> {
 
 A full example is in `examples/orders-batch`.
 
+## Validation
+
+Check events and responses against a JSON Schema before your code touches them, with the same
+envelopes as Powertools to unwrap the payload first.
+
+```rust,ignore
+use powertools_lambda::validation::{Schema, ValidationLayer, Validator, envelopes};
+
+let inbound = Validator::new(Schema::from_json(include_str!("../schemas/order.json"))?)
+    .with_envelope(envelopes::EVENTBRIDGE)?;            // checks event.detail
+let outbound = Validator::new(Schema::from_json(include_str!("../schemas/receipt.json"))?);
+let service = ServiceBuilder::new()
+    .layer(PowertoolsLayer::new())
+    .layer(ValidationLayer::new().inbound(inbound).outbound(outbound))
+    .service_fn(handler);
+```
+
+- Envelopes: `API_GATEWAY_REST`, `API_GATEWAY_HTTP`, `SQS`, `SNS`, `EVENTBRIDGE`,
+  `CLOUDWATCH_EVENTS_SCHEDULED`, `KINESIS_DATA_STREAM`, `CLOUDWATCH_LOGS`, or any JMESPath with
+  `powertools_json`, `powertools_base64` and `powertools_base64_gzip`. List envelopes (SQS,
+  Kinesis, CloudWatch Logs) check each record.
+- Errors read like Powertools: `Failed schema validation. Error: "sku" is a required property,
+  Path: ["items", "1"]`, with the path, the failing rule and every problem found.
+- Outside the layer: `schema.validate(&value)`, `schema.validate_json(body)` for an API body
+  (map the error to `ServiceError::bad_request` in the event handler), and
+  `validator.validate(&event)`, which returns the unwrapped payload.
+- Any JSON Schema draft that names itself in `$schema` (2020-12 when it does not). Remote
+  `$ref`s are not downloaded, so a schema cannot make the function call the internet.
+
+A full example is in `examples/orders-validation`.
+
 ## Built for coding agents
 
 This repository is meant to be used and extended with coding agents (Claude Code, Codex,
@@ -384,6 +417,7 @@ crates/
   powertools-event-handler/  REST routing for API Gateway, ALB and Function URLs
   powertools-parameters/  cached SSM, Secrets Manager, AppConfig and DynamoDB values
   powertools-batch/    partial batch responses for SQS, Kinesis and DynamoDB Streams
+  powertools-validation/  JSON Schema validation with envelopes
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
@@ -392,6 +426,7 @@ examples/
   todos-api/           REST API with the event handler
   config-parameters/   settings from SSM, Secrets Manager and AppConfig (needs AWS or Floci)
   orders-batch/        SQS batch with partial failures
+  orders-validation/   EventBridge events and responses checked with JSON Schema
 scripts/               check.sh, run-example.sh, new-utility.sh, fake Runtime API and X-Ray daemon
 skills/                agent skills for people using the crate
 .claude/skills/        agent skills for people working on this repo

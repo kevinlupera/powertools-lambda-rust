@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::error::IdempotencyError;
-use crate::jmespath::KeyPath;
+use powertools_common::KeyPath;
 
 /// How keys are built and how long records last, like Powertools' `IdempotencyConfig`.
 ///

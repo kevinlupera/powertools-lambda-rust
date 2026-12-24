@@ -15,6 +15,7 @@ default = []
 dynamodb = ["dep:aws-sdk-dynamodb", "dep:aws-config"]
 
 [dependencies]
+powertools-common.workspace = true
 aws-config = { workspace = true, optional = true }
 aws-sdk-dynamodb = { workspace = true, optional = true }
 lambda_runtime.workspace = true
