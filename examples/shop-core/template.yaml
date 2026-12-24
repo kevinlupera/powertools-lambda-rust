@@ -1,0 +1,312 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  Shop example of powertools-lambda: an HTTP API that places orders and an SQS worker that
+  confirms them, with every Powertools utility.
+
+Parameters:
+  ServiceName:
+    Type: String
+    Default: shop
+    Description: POWERTOOLS_SERVICE_NAME, also the name of the AppConfig application.
+  Environment:
+    Type: String
+    Default: prod
+    Description: AppConfig environment that holds the feature flags.
+  MetricsNamespace:
+    Type: String
+    Default: Shop
+
+Globals:
+  Function:
+    Runtime: provided.al2023
+    Handler: bootstrap
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 10
+    Tracing: Active
+    Environment:
+      Variables:
+        POWERTOOLS_SERVICE_NAME: !Ref ServiceName
+        POWERTOOLS_METRICS_NAMESPACE: !Ref MetricsNamespace
+        SHOP_PARAMETERS_PATH: !Sub /${AWS::StackName}
+        APPCONFIG_ENVIRONMENT: !Ref Environment
+
+Resources:
+  # Storage and messaging
+
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: order_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: order_id
+          KeyType: HASH
+
+  IdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiration
+        Enabled: true
+
+  OrdersDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+
+  OrdersQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      # Six times the worker timeout, as AWS recommends for Lambda consumers.
+      VisibilityTimeout: 60
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OrdersDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  PaymentSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Payment gateway key of the shop example (a random placeholder).
+      GenerateSecretString:
+        PasswordLength: 32
+        ExcludePunctuation: true
+
+  # Settings, read by both functions with one GetParametersByPath call
+
+  OrdersTableParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /${AWS::StackName}/orders-table
+      Type: String
+      Value: !Ref OrdersTable
+
+  OrdersQueueParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /${AWS::StackName}/orders-queue-url
+      Type: String
+      Value: !Ref OrdersQueue
+
+  IdempotencyTableParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /${AWS::StackName}/idempotency-table
+      Type: String
+      Value: !Ref IdempotencyTable
+
+  PaymentSecretParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /${AWS::StackName}/payment-secret
+      Type: String
+      Value: !Ref PaymentSecret
+
+  # Feature flags in AppConfig
+
+  FlagsApplication:
+    Type: AWS::AppConfig::Application
+    Properties:
+      Name: !Ref ServiceName
+
+  FlagsEnvironment:
+    Type: AWS::AppConfig::Environment
+    Properties:
+      ApplicationId: !Ref FlagsApplication
+      Name: !Ref Environment
+
+  FlagsProfile:
+    Type: AWS::AppConfig::ConfigurationProfile
+    Properties:
+      ApplicationId: !Ref FlagsApplication
+      Name: features
+      LocationUri: hosted
+      Type: AWS.Freeform
+
+  FlagsVersion:
+    Type: AWS::AppConfig::HostedConfigurationVersion
+    Properties:
+      ApplicationId: !Ref FlagsApplication
+      ConfigurationProfileId: !Ref FlagsProfile
+      ContentType: application/json
+      # Same document as config/features.json; scripts/check.sh keeps them equal.
+      Content: |
+          {
+            "express_checkout": {
+              "default": false,
+              "rules": {
+                "staff always": {
+                  "when_match": true,
+                  "conditions": [
+                    {
+                      "action": "STARTSWITH",
+                      "key": "customer_id",
+                      "value": "c-9"
+                    }
+                  ]
+                },
+                "25 percent of customers": {
+                  "when_match": true,
+                  "conditions": [
+                    {
+                      "action": "MODULO_RANGE",
+                      "key": "customer_number",
+                      "value": {
+                        "BASE": 100,
+                        "START": 0,
+                        "END": 24
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "shipping_discount_percent": {
+              "boolean_type": false,
+              "default": 0,
+              "rules": {
+                "premium customers": {
+                  "when_match": 20,
+                  "conditions": [
+                    {
+                      "action": "EQUALS",
+                      "key": "tier",
+                      "value": "premium"
+                    }
+                  ]
+                },
+                "Andean countries": {
+                  "when_match": 10,
+                  "conditions": [
+                    {
+                      "action": "KEY_IN_VALUE",
+                      "key": "country",
+                      "value": [
+                        "EC",
+                        "CO",
+                        "PE",
+                        "BO"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "holiday_banner": {
+              "default": false,
+              "rules": {
+                "holiday season": {
+                  "when_match": true,
+                  "conditions": [
+                    {
+                      "action": "SCHEDULE_BETWEEN_DATETIME_RANGE",
+                      "key": "CURRENT_DATETIME",
+                      "value": {
+                        "START": "2026-12-20T00:00:00",
+                        "END": "2027-01-06T23:59:59",
+                        "TIMEZONE": "America/Guayaquil"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+
+  FlagsDeployment:
+    Type: AWS::AppConfig::Deployment
+    Properties:
+      ApplicationId: !Ref FlagsApplication
+      EnvironmentId: !Ref FlagsEnvironment
+      ConfigurationProfileId: !Ref FlagsProfile
+      ConfigurationVersion: !Ref FlagsVersion
+      DeploymentStrategyId: AppConfig.AllAtOnce
+
+  # Functions
+
+  ShopApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+      BuildProperties:
+        Binary: shop-api
+    Properties:
+      CodeUri: ../..
+      Description: Places and reads orders (POST /orders, GET /orders/{order_id}).
+      Events:
+        Api:
+          Type: HttpApi
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrdersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IdempotencyTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt OrdersQueue.QueueName
+        - Statement:
+            - Sid: ReadShopSettings
+              Effect: Allow
+              Action: ssm:GetParametersByPath
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}
+            - Sid: ReadFeatureFlags
+              Effect: Allow
+              Action:
+                - appconfig:StartConfigurationSession
+                - appconfig:GetLatestConfiguration
+              Resource: !Sub arn:${AWS::Partition}:appconfig:${AWS::Region}:${AWS::AccountId}:application/${FlagsApplication}/environment/${FlagsEnvironment}/configuration/${FlagsProfile}
+
+  ShopWorkerFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+      BuildProperties:
+        Binary: shop-worker
+    Properties:
+      CodeUri: ../..
+      Description: Confirms the orders that arrive on the queue.
+      Events:
+        Orders:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt OrdersQueue.Arn
+            BatchSize: 10
+            MaximumBatchingWindowInSeconds: 2
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrdersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IdempotencyTable
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref PaymentSecret
+        - Statement:
+            - Sid: ReadShopSettings
+              Effect: Allow
+              Action: ssm:GetParametersByPath
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}
+            - Sid: ReadFeatureFlags
+              Effect: Allow
+              Action:
+                - appconfig:StartConfigurationSession
+                - appconfig:GetLatestConfiguration
+              Resource: !Sub arn:${AWS::Partition}:appconfig:${AWS::Region}:${AWS::AccountId}:application/${FlagsApplication}/environment/${FlagsEnvironment}/configuration/${FlagsProfile}
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the shop API.
+    Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  OrdersQueueUrl:
+    Value: !Ref OrdersQueue
+  OrdersDeadLetterQueueUrl:
+    Value: !Ref OrdersDeadLetterQueue

@@ -429,8 +429,8 @@ A full example is in `examples/checkout-flags`.
 orders and an SQS worker that confirms them. Together they use all nine utilities, each for a
 real job: validation and idempotency on `POST /orders`, flags for a 25% rollout and discounts,
 settings from SSM and Secrets Manager, partial batch failures, and logs, metrics and traces on
-every step. It runs locally in memory and, with one script, in [Floci](https://floci.io).
-See [`examples/shop-core/README.md`](examples/shop-core/README.md).
+every step. It runs locally in memory, in [Floci](https://floci.io) with one script, and in
+your AWS account with the SAM template `examples/shop-core/template.yaml`. See [`examples/shop-core/README.md`](examples/shop-core/README.md).
 
 ## Built for coding agents
 

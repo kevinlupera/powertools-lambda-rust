@@ -32,13 +32,16 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --quiet
 step "Guardrail hooks still block what they must"
 python3 -I scripts/test_guardrails.py >/dev/null
 
+step "Shop SAM template uses the same feature flags as config/features.json"
+python3 -I scripts/check_shop_template.py >/dev/null
+
 step "End to end: every example against a fake Lambda Runtime API, plus log and EMF contract"
 for events in examples/*/events.json; do
   example="$(basename "$(dirname "$events")")"
   bash scripts/run-example.sh "$example" >/dev/null
 done
 
-if rustup toolchain list 2>/dev/null | grep -q '^1\.85'; then
+if rustup toolchain list 2>/dev/null | grep -q '^1\.94'; then
   step "MSRV 1.94 (library and example)"
   cargo +1.94 check --workspace --quiet
 else

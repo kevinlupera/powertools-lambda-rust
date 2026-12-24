@@ -62,9 +62,49 @@ order status after the worker: {'o-tok-ana-…': 'CONFIRMED', 'o-tok-luis-…': 
 dead letter queue: ['{"order_id": "broken", "total": -1}']
 ```
 
-## Deploy it to AWS
+## Deploy it to AWS with SAM
 
-Create these resources (the Floci script is a working list of the calls):
+`template.yaml` creates the whole shop in your account: both DynamoDB tables (TTL on the
+idempotency one), the queue and its dead-letter queue, a placeholder payment secret, the SSM
+settings under `/<stack name>`, the AppConfig application with the flags from
+`config/features.json`, both functions on arm64 with X-Ray on, the HTTP API, and IAM roles
+scoped to those resources.
+
+You need the [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html),
+[cargo-lambda](https://www.cargo-lambda.info/) (it brings Zig to cross-compile) and the
+`aarch64-unknown-linux-gnu` Rust target.
+
+```sh
+cd examples/shop-core
+rustup target add aarch64-unknown-linux-gnu
+sam build --beta-features      # builds both binaries with cargo-lambda
+sam deploy --guided            # first time; later just `sam deploy`
+```
+
+`--beta-features` is needed because building Rust with cargo-lambda is still a SAM beta
+feature. Parameters: `ServiceName` (default `shop`; also the AppConfig application name, so
+use one per account and region), `Environment` (default `prod`) and `MetricsNamespace`.
+
+Try it with the `ApiUrl` output:
+
+```sh
+API=$(aws cloudformation describe-stacks --stack-name <stack> \
+  --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+curl -s -X POST "$API/orders" -H 'content-type: application/json' -d '{
+  "client_token": "tok-ana-0001", "customer_id": "c-1205", "country": "EC", "tier": "premium",
+  "items": [{"sku": "MUG-01", "quantity": 2, "unit_price": 12.5}]}'
+curl -s "$API/orders/o-tok-ana-0001"     # PLACED, then CONFIRMED once the worker runs
+```
+
+Logs, the `Shop` metrics and the X-Ray traces show up in CloudWatch. To change the flags,
+deploy a new version of the `features` profile in AppConfig; the functions pick it up within
+5 seconds. `sam delete` removes everything.
+
+The template is checked with `sam validate --lint` and `sam build`, and `scripts/check.sh`
+keeps its flags equal to `config/features.json`; it has not been deployed to a real account
+by this project's CI.
+
+### What the template creates
 
 - DynamoDB table for orders, partition key `order_id` (string).
 - DynamoDB table for idempotency, partition key `id` (string), TTL on `expiration`.
@@ -72,7 +112,8 @@ Create these resources (the Floci script is a working list of the calls):
   `FunctionResponseTypes: ["ReportBatchItemFailures"]`.
 - A Secrets Manager secret with the payment key.
 - SSM parameters under one path, such as `/shop`: `orders-table`, `orders-queue-url`,
-  `idempotency-table` and `payment-secret` (the secret's name).
+  `idempotency-table` and `payment-secret` (the secret's name or ARN). The template uses the
+  stack name as the path.
 - AppConfig application `shop`, environment `prod`, freeform profile `features` with
   `config/features.json`.
 - Both functions on `provided.al2023` (build with `cargo lambda build --release`), active
@@ -81,7 +122,8 @@ Create these resources (the Floci script is a working list of the calls):
   `APPCONFIG_ENVIRONMENT=prod`.
 - An HTTP API with a Lambda proxy integration to `shop-api`.
 
-Permissions: `ssm:GetParametersByPath`, `appconfig:StartConfigurationSession` and
+Permissions the functions need (the template uses SAM's policy templates, which for DynamoDB
+also allow reads such as `Query`): `ssm:GetParametersByPath`, `appconfig:StartConfigurationSession` and
 `appconfig:GetLatestConfiguration`, `dynamodb:PutItem`, `GetItem`, `UpdateItem` and
 `DeleteItem` on both tables, `sqs:SendMessage` for the API, the SQS consumer actions for the
 worker, and `secretsmanager:GetSecretValue` on the secret for the worker.
