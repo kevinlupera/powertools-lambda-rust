@@ -1,0 +1,37 @@
+[package]
+name = "powertools-streaming"
+description = "Read large S3 objects in AWS Lambda functions written in Rust without loading them into memory, like Powertools streaming"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+## Read S3 objects with the AWS SDK.
+s3 = ["dep:aws-sdk-s3", "dep:aws-config"]
+
+[dependencies]
+async-compression.workspace = true
+async_zip.workspace = true
+aws-config = { workspace = true, optional = true }
+aws-sdk-s3 = { workspace = true, optional = true }
+csv-async.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+insta.workspace = true
+proptest.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true

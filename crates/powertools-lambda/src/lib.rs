@@ -18,6 +18,7 @@
 //! | `validation` | [`validation`]: JSON Schema validation of events and responses | available |
 //! | `feature-flags` | [`feature_flags`]: rule-based feature flags from AppConfig | available |
 //! | `data-masking` | [`data_masking`]: erase fields, encrypt with KMS (`data-masking-kms`) | available |
+//! | `streaming` | [`streaming`]: read large S3 objects with gzip, CSV and zip (`streaming-s3`) | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -108,4 +109,11 @@ pub mod feature_flags {
 #[cfg(feature = "data-masking")]
 pub mod data_masking {
     pub use powertools_data_masking::*;
+}
+
+/// Read large S3 objects as streams, with gzip, CSV and zip. Enabled by the `streaming`
+/// feature (`streaming-s3` for S3).
+#[cfg(feature = "streaming")]
+pub mod streaming {
+    pub use powertools_streaming::*;
 }

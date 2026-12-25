@@ -13,6 +13,8 @@ categories.workspace = true
 [features]
 default = ["logger"]
 logger = ["dep:powertools-logger"]
+streaming = ["dep:powertools-streaming"]
+streaming-s3 = ["streaming", "powertools-streaming/s3"]
 data-masking = ["dep:powertools-data-masking"]
 data-masking-kms = ["data-masking", "powertools-data-masking/kms"]
 feature-flags = ["dep:powertools-feature-flags"]
@@ -33,6 +35,7 @@ metrics = ["dep:powertools-metrics"]
 [dependencies]
 powertools-common.workspace = true
 powertools-logger = { workspace = true, optional = true }
+powertools-streaming = { workspace = true, optional = true }
 powertools-data-masking = { workspace = true, optional = true }
 powertools-feature-flags = { workspace = true, optional = true }
 powertools-validation = { workspace = true, optional = true }

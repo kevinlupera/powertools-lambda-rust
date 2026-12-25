@@ -23,7 +23,8 @@ TypeScript, Java and .NET, the Rust way:
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
 AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler (available) →
 Parameters (available) → Batch (available) → Validation (available) → Feature Flags
-(available) → Data Masking (available). Next idea: streaming.
+(available) → Data Masking (available) → Streaming (available): every utility of Powertools for Python
+that fits Rust.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -43,6 +44,7 @@ or speaking for the official Powertools projects.
 | Validation (JSON Schema, envelopes) | `powertools-validation` | 0.1.0, ready to try |
 | Feature Flags (AppConfig, rules, rollouts, schedules) | `powertools-feature-flags` | 0.1.0, ready to try |
 | Data Masking (erase, masking rules, KMS encryption) | `powertools-data-masking` | 0.1.0, ready to try |
+| Streaming (S3 ranged reads, gzip, CSV, zip) | `powertools-streaming` | 0.1.0, ready to try |
 
 ## Logger
 
@@ -466,6 +468,46 @@ let customer: Customer = kms.decrypt_as(&ciphertext, &[("tenant_id", "t-1")]).aw
 
 A full example is in `examples/customers-masking`.
 
+## Streaming
+
+Read S3 objects larger than the function's memory: `S3Object` is a `tokio` reader that fetches
+only what you read, with `Range` requests, and can seek, like Powertools' `S3Object`.
+
+```rust,ignore
+use futures_util::TryStreamExt;
+use powertools_lambda::streaming::{ReadTransforms, S3Object, transform};
+
+#[derive(serde::Deserialize)]
+struct Sale { sku: String, quantity: u32, unit_price: f64 }
+
+// Gzip CSV, row by row, into your type.
+let object = S3Object::open(&s3, "bucket", "daily/2026-12-24.csv.gz").await?;
+let mut sales = object.gunzip().csv::<Sale>();
+while let Some(sale) = sales.try_next().await? { /* ... */ }
+
+// Lines of a text file.
+let mut lines = S3Object::open(&s3, "bucket", "app.log").await?.read_lines();
+while let Some(line) = lines.next_line().await? { /* ... */ }
+
+// One file out of a large zip: only the directory and that entry are downloaded.
+let mut archive = transform::zip(S3Object::open(&s3, "bucket", "monthly.zip").await?).await?;
+let entry = archive.entry_by_name("week1.csv").await?;
+```
+
+- `gunzip()` reads multi-member gzip files, `csv::<T>()` deserializes each row into a struct
+  or a `HashMap<String, String>` (Python's `DictReader`), `csv_with(options)` takes a
+  delimiter or no header, and `read_lines()` splits text. They work on any `tokio` reader, not
+  only S3, and chain: `object.gunzip().csv()`.
+- `SeekFrom::Start`, `End` and `Current` all work. A seek to a new position drops the open
+  request and the next read opens one there; reading past the end makes no request.
+- Ranged reads must match the `ETag` read at open (or the `version_id` you give), so an
+  object that changes mid-read fails instead of mixing two versions.
+- In Floci, the example `sales-report` totaled a 156 MB CSV, plain and gzipped, in a 128 MB
+  function with a peak of 6 MB, and read two small files out of a zip that also holds a 20 MB
+  entry, without downloading it.
+- `SeekableStream` over your own `RangeSource` gives anything with ranged reads the same
+  behavior. Zip entries can be stored or deflate.
+
 ## Full example: a shop with every utility
 
 `examples/shop-api` and `examples/shop-worker` are one small shop: an HTTP API that places
@@ -523,6 +565,7 @@ crates/
   powertools-validation/  JSON Schema validation with envelopes
   powertools-feature-flags/  rule-based feature flags from AppConfig
   powertools-data-masking/  erase fields and encrypt with KMS
+  powertools-streaming/  read large S3 objects with gzip, CSV and zip
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
@@ -534,6 +577,7 @@ examples/
   orders-validation/   EventBridge events and responses checked with JSON Schema
   checkout-flags/      checkout options from feature flags (AppConfig or bundled JSON)
   customers-masking/   mask customer records in logs and encrypt them with KMS
+  sales-report/        total huge gzip CSV and zip sales files from S3 with flat memory
   shop-core/           shared code, schemas, flags and Floci scripts of the shop example
   shop-api/            shop HTTP API: every utility on POST /orders
   shop-worker/         shop SQS worker: batch, validation, idempotency, secrets, flags
