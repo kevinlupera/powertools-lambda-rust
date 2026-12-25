@@ -1,6 +1,6 @@
 # powertools-lambda (Rust)
 
-> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF, AWS X-Ray tracing from `tracing` spans, idempotency with DynamoDB, REST routing for API Gateway, ALB and Function URLs, cached parameters from SSM, Secrets Manager, AppConfig and DynamoDB, partial batch responses for SQS, Kinesis and DynamoDB Streams, JSON Schema validation with envelopes, and rule-based feature flags from AppConfig.
+> Community toolkit for AWS Lambda functions in Rust, inspired by Powertools for AWS Lambda. Not an AWS project. Today: structured JSON logging with Powertools-compatible keys, CloudWatch metrics in EMF, AWS X-Ray tracing from `tracing` spans, idempotency with DynamoDB, REST routing for API Gateway, ALB and Function URLs, cached parameters from SSM, Secrets Manager, AppConfig and DynamoDB, partial batch responses for SQS, Kinesis and DynamoDB Streams, JSON Schema validation with envelopes, rule-based feature flags from AppConfig, and data masking (erase, KMS encryption).
 
 ## Use it in a function
 
@@ -73,6 +73,13 @@
 - Schema: `{"<flag>": {"default": v, "boolean_type": bool (default true), "rules": {"<rule>": {"when_match": v, "conditions": [{"action", "key", "value"}]}}}}`. Actions: EQUALS, NOT_EQUALS, KEY_GREATER_THAN_VALUE, KEY_GREATER_THAN_OR_EQUAL_VALUE, KEY_LESS_THAN_VALUE, KEY_LESS_THAN_OR_EQUAL_VALUE, STARTSWITH, ENDSWITH, KEY_IN_VALUE (IN), KEY_NOT_IN_VALUE (NOT_IN), VALUE_IN_KEY, VALUE_NOT_IN_KEY, ANY_IN_VALUE, ALL_IN_VALUE, NONE_IN_VALUE, MODULO_RANGE {BASE, START, END}, SCHEDULE_BETWEEN_TIME_RANGE {START, END, TIMEZONE}, SCHEDULE_BETWEEN_DATETIME_RANGE, SCHEDULE_BETWEEN_DAYS_OF_WEEK {DAYS, TIMEZONE}.
 - Pure evaluation: `Features::parse(&doc)?` and `evaluate_feature(&feature, &ctx, now)`.
 
+## Data Masking
+
+- Features `data-masking` (`data-masking-kms` for KMS). `DataMasking::new()`; `.raise_on_missing_field(false)` to skip fields that match nothing.
+- `erase(&data)` (all → `"*****"`), `erase_with(&data, &mask)`, `erase_fields(&data, &["a.b", "items[*].card", "$..password", "list[?(@.total > 100)]"])`, `erase_fields_with(&data, fields, &mask)`, `erase_rules(&data, &MaskingRules::new().rule(field, mask)?)` → `Result<Value, DataMaskingError>`.
+- `Mask::default()`, `Mask::dynamic()`, `Mask::custom("xxx")`, `Mask::regex(pattern, r"\1****\3")?`.
+- `DataMasking::new().with_provider(AwsEncryptionSdkProvider::new([arn]).await?)`; `encrypt(&data, &[("k", "v")]).await` → base64 Encryption SDK message; `decrypt(&text, &ctx).await` → `Value`, `decrypt_as::<T>`. Custom providers implement `EncryptionProvider`.
+
 ## Full example
 
 - `examples/shop-api` (HTTP API) and `examples/shop-worker` (SQS) use every utility together; shared code in `examples/shop-core` (`Shop::from_env`, enum stores implementing `PersistenceStore` and `ParameterStore`, schemas and flags in `config/`). Guide: `examples/shop-core/README.md`.
@@ -97,6 +104,7 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - `powertools_lambda::parameters::{Provider, GetOptions, ParameterStore, FetchOptions, MemoryStore, ParametersError, SsmStore, SecretsStore, AppConfigStore, DynamoDbStore}`.
 - `powertools_lambda::batch::{BatchProcessor, SqsFifoProcessor, BatchResponse, BatchItemFailure, BatchError, BatchRecord, SqsEvent, SqsRecord, KinesisEvent, KinesisRecord, KinesisData, DynamoDbEvent, DynamoDbRecord, DynamoDbChange}`.
 - `powertools_lambda::validation::{Schema, Validator, ValidationLayer, ValidationService, SchemaValidationError, ValidationError, envelopes}`.
+- `powertools_lambda::data_masking::{DataMasking, Mask, MaskingRules, FieldPath, DataMaskingError, EncryptionProvider, EncryptionContext, Decrypted, NoEncryption, DATA_MASKING_STRING, AwsEncryptionSdkProvider}`.
 - `powertools_lambda::feature_flags::{FeatureFlags, Features, Feature, Rule, Condition, Action, FeatureFlagsError, evaluate_feature, AppConfigStore}`.
 - `powertools_lambda::idempotency::{Idempotency, IdempotencyConfig, IdempotencyLayer, IdempotencyError, RunError, KeyPath, MemoryStore, DynamoDbStore, PersistenceStore, DataRecord, Status, hash_payload, python_json}`.
 
@@ -113,4 +121,5 @@ One JSON line per event: `level`, `location`, `message`, `timestamp` (RFC 3339, 
 - skills/powertools-rust-batch/SKILL.md: process SQS, Kinesis or DynamoDB Streams batches with partial failures
 - skills/powertools-rust-validation/SKILL.md: validate events and responses with JSON Schema
 - skills/powertools-rust-feature-flags/SKILL.md: add feature flags, rollouts and schedules from AppConfig
+- skills/powertools-rust-data-masking/SKILL.md: erase sensitive fields and encrypt records with KMS
 - examples/hello-logger: runnable example (`scripts/run-example.sh`)

@@ -17,6 +17,7 @@
 //! | `batch` | [`batch`]: partial batch responses for SQS, Kinesis and DynamoDB Streams | available |
 //! | `validation` | [`validation`]: JSON Schema validation of events and responses | available |
 //! | `feature-flags` | [`feature_flags`]: rule-based feature flags from AppConfig | available |
+//! | `data-masking` | [`data_masking`]: erase fields, encrypt with KMS (`data-masking-kms`) | available |
 //!
 //! ```no_run
 //! use lambda_runtime::{Error, LambdaEvent, tower::ServiceBuilder};
@@ -100,4 +101,11 @@ pub mod validation {
 #[cfg(feature = "feature-flags")]
 pub mod feature_flags {
     pub use powertools_feature_flags::*;
+}
+
+/// Erase and encrypt sensitive fields. Enabled by the `data-masking` feature
+/// (`data-masking-kms` for KMS encryption).
+#[cfg(feature = "data-masking")]
+pub mod data_masking {
+    pub use powertools_data_masking::*;
 }

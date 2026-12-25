@@ -3,6 +3,16 @@ allow = ["MIT", "MIT-0", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-3-
 
 [advisories]
 yanked = "deny"
+# Revisit whenever aws-esdk is updated: drop these once it stops enabling the legacy stack.
+ignore = [
+    { id = "RUSTSEC-2026-0098", reason = "legacy hyper 0.14 / rustls 0.21 TLS stack: compiled because aws-esdk depends on aws-sdk-kms and aws-sdk-dynamodb with default features, but never used, since default-https-client (hyper 1, rustls 0.23) takes precedence in aws-smithy-runtime; only with the data masking kms feature" },
+    { id = "RUSTSEC-2026-0099", reason = "legacy hyper 0.14 / rustls 0.21 TLS stack: compiled because aws-esdk depends on aws-sdk-kms and aws-sdk-dynamodb with default features, but never used, since default-https-client (hyper 1, rustls 0.23) takes precedence in aws-smithy-runtime; only with the data masking kms feature" },
+    { id = "RUSTSEC-2026-0104", reason = "legacy hyper 0.14 / rustls 0.21 TLS stack: compiled because aws-esdk depends on aws-sdk-kms and aws-sdk-dynamodb with default features, but never used, since default-https-client (hyper 1, rustls 0.23) takes precedence in aws-smithy-runtime; only with the data masking kms feature" },
+    { id = "RUSTSEC-2026-0258", reason = "legacy hyper 0.14 / rustls 0.21 TLS stack: compiled because aws-esdk depends on aws-sdk-kms and aws-sdk-dynamodb with default features, but never used, since default-https-client (hyper 1, rustls 0.23) takes precedence in aws-smithy-runtime; only with the data masking kms feature" },
+    { id = "RUSTSEC-2026-0346", reason = "legacy hyper 0.14 / rustls 0.21 TLS stack: compiled because aws-esdk depends on aws-sdk-kms and aws-sdk-dynamodb with default features, but never used, since default-https-client (hyper 1, rustls 0.23) takes precedence in aws-smithy-runtime; only with the data masking kms feature" },
+    { id = "RUSTSEC-2026-0349", reason = "legacy hyper 0.14 / rustls 0.21 TLS stack: compiled because aws-esdk depends on aws-sdk-kms and aws-sdk-dynamodb with default features, but never used, since default-https-client (hyper 1, rustls 0.23) takes precedence in aws-smithy-runtime; only with the data masking kms feature" },
+    { id = "RUSTSEC-2026-0382", reason = "legacy hyper 0.14 / rustls 0.21 TLS stack: compiled because aws-esdk depends on aws-sdk-kms and aws-sdk-dynamodb with default features, but never used, since default-https-client (hyper 1, rustls 0.23) takes precedence in aws-smithy-runtime; only with the data masking kms feature" },
+]
 
 [bans]
 multiple-versions = "warn"

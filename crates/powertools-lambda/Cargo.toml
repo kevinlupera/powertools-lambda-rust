@@ -13,6 +13,8 @@ categories.workspace = true
 [features]
 default = ["logger"]
 logger = ["dep:powertools-logger"]
+data-masking = ["dep:powertools-data-masking"]
+data-masking-kms = ["data-masking", "powertools-data-masking/kms"]
 feature-flags = ["dep:powertools-feature-flags"]
 feature-flags-appconfig = ["feature-flags", "powertools-feature-flags/appconfig"]
 validation = ["dep:powertools-validation"]
@@ -31,6 +33,7 @@ metrics = ["dep:powertools-metrics"]
 [dependencies]
 powertools-common.workspace = true
 powertools-logger = { workspace = true, optional = true }
+powertools-data-masking = { workspace = true, optional = true }
 powertools-feature-flags = { workspace = true, optional = true }
 powertools-validation = { workspace = true, optional = true }
 powertools-batch = { workspace = true, optional = true }

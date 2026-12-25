@@ -1,0 +1,25 @@
+[
+  {
+    "action": "protect",
+    "tenant_id": "tenant-ec",
+    "customer": {
+      "name": "Ana Torres",
+      "email": "ana.torres@example.com",
+      "password": "hunter2",
+      "address": {"street": "Av. 9 de Octubre 100", "city": "Guayaquil"},
+      "cards": [{"number": "4111 1111 1111 1111", "brand": "visa"}],
+      "settings": {"backup": {"password": "old-one"}}
+    }
+  },
+  {
+    "action": "protect",
+    "tenant_id": "tenant-co",
+    "customer": {
+      "name": "Luis Gómez",
+      "email": "luis@example.co",
+      "password": "correct horse",
+      "address": {"street": "Calle 72 #10-34", "city": "Bogotá"},
+      "cards": []
+    }
+  }
+]

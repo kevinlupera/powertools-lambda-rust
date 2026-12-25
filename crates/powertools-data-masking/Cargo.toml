@@ -1,0 +1,36 @@
+[package]
+name = "powertools-data-masking"
+description = "Erase and encrypt sensitive fields in AWS Lambda functions written in Rust, like Powertools data masking"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+## Encryption with the AWS Encryption SDK and AWS KMS, compatible with Powertools for Python,
+## TypeScript, Java and .NET.
+kms = ["dep:aws-esdk", "dep:aws-config", "dep:aws-sdk-kms", "dep:aws-smithy-types"]
+
+[dependencies]
+aws-config = { workspace = true, optional = true }
+aws-esdk = { workspace = true, optional = true }
+aws-sdk-kms = { workspace = true, optional = true }
+aws-smithy-types = { workspace = true, optional = true }
+base64.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true

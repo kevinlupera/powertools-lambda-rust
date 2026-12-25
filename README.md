@@ -23,7 +23,7 @@ TypeScript, Java and .NET, the Rust way:
 Roadmap: Logger (available) → Metrics with Embedded Metric Format (available) → Tracer with
 AWS X-Ray (available) → Idempotency with DynamoDB (available) → Event Handler (available) →
 Parameters (available) → Batch (available) → Validation (available) → Feature Flags
-(available). Next ideas: data masking and streaming.
+(available) → Data Masking (available). Next idea: streaming.
 
 Non-goals: replacing `lambda_runtime` or the AWS SDK, supporting runtimes other than AWS Lambda,
 or speaking for the official Powertools projects.
@@ -42,6 +42,7 @@ or speaking for the official Powertools projects.
 | Batch (SQS, Kinesis, DynamoDB Streams) | `powertools-batch` | 0.1.0, ready to try |
 | Validation (JSON Schema, envelopes) | `powertools-validation` | 0.1.0, ready to try |
 | Feature Flags (AppConfig, rules, rollouts, schedules) | `powertools-feature-flags` | 0.1.0, ready to try |
+| Data Masking (erase, masking rules, KMS encryption) | `powertools-data-masking` | 0.1.0, ready to try |
 
 ## Logger
 
@@ -423,6 +424,48 @@ let enabled = flags.enabled_features(&context).await; // every boolean flag that
 
 A full example is in `examples/checkout-flags`.
 
+## Data Masking
+
+Erase sensitive fields before you log or return them, or encrypt a whole record with KMS, with
+the behavior of Powertools data masking.
+
+```rust,ignore
+use powertools_lambda::data_masking::{AwsEncryptionSdkProvider, DataMasking, Mask, MaskingRules};
+
+let masker = DataMasking::new();
+
+// "*****" in place of each field.
+let safe = masker.erase_fields(&customer, &["password", "address.street", "cards[*].number"])?;
+
+// A rule per field: keep part of the value or its length.
+let rules = MaskingRules::new()
+    .rule("email", Mask::regex("(.)(.*)(@.*)", r"\1****\3")?)?   // a****@example.com
+    .rule("cards[*].number", Mask::dynamic())?                    // **** **** **** ****
+    .rule("$..password", Mask::default())?;                       // at any depth
+let safe = masker.erase_rules(&customer, &rules)?;
+
+// Encrypt with KMS (feature `data-masking-kms`); the tenant id must match to decrypt.
+let kms = DataMasking::new().with_provider(AwsEncryptionSdkProvider::new([key_arn]).await?);
+let ciphertext = kms.encrypt(&customer, &[("tenant_id", "t-1")]).await?;
+let customer: Customer = kms.decrypt_as(&ciphertext, &[("tenant_id", "t-1")]).await?;
+```
+
+- Fields use the JSONPath that Powertools accepts: `a.b`, `[*]`, `[0]`, `[-1]`, `['key']`,
+  `..name` at any depth and filters such as `[?(@.total > 100)]`. A field that matches nothing
+  is an error unless you call `raise_on_missing_field(false)`.
+- Masks: the default `*****` (a list becomes a list of them), `Mask::dynamic()` (keeps length
+  and `-`, `_`, `.`, spaces), `Mask::custom(text)` and `Mask::regex(pattern, format)` with
+  Python's `\1` groups; a value the regex does not match is masked fully, so nothing leaks.
+- Encryption is the AWS Encryption SDK message format with KMS envelope encryption and its
+  default committing algorithm suite, so ciphertexts move between Rust and Powertools for
+  Python (checked both ways in Floci), TypeScript, Java and .NET. Give key ARNs; with several,
+  any of them decrypts. Each encrypt calls `GenerateDataKey`: the Rust Encryption SDK has no
+  data key cache yet.
+- Encryption context pairs are checked exactly on decrypt (`ContextMismatch` otherwise). Any
+  `EncryptionProvider` you write works in place of KMS.
+
+A full example is in `examples/customers-masking`.
+
 ## Full example: a shop with every utility
 
 `examples/shop-api` and `examples/shop-worker` are one small shop: an HTTP API that places
@@ -479,6 +522,7 @@ crates/
   powertools-batch/    partial batch responses for SQS, Kinesis and DynamoDB Streams
   powertools-validation/  JSON Schema validation with envelopes
   powertools-feature-flags/  rule-based feature flags from AppConfig
+  powertools-data-masking/  erase fields and encrypt with KMS
 examples/
   hello-logger/        Lambda function you can run with scripts/run-example.sh or cargo lambda
   orders-metrics/      logger and metrics together
@@ -489,6 +533,7 @@ examples/
   orders-batch/        SQS batch with partial failures
   orders-validation/   EventBridge events and responses checked with JSON Schema
   checkout-flags/      checkout options from feature flags (AppConfig or bundled JSON)
+  customers-masking/   mask customer records in logs and encrypt them with KMS
   shop-core/           shared code, schemas, flags and Floci scripts of the shop example
   shop-api/            shop HTTP API: every utility on POST /orders
   shop-worker/         shop SQS worker: batch, validation, idempotency, secrets, flags
