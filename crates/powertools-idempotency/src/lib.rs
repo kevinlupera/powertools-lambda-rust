@@ -15,6 +15,7 @@
 //!
 //! Not supported yet: the local in-memory cache in front of the store, `response_hook`, and
 //! JMESPath functions other than `powertools_json`.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod config;
 #[cfg(feature = "dynamodb")]

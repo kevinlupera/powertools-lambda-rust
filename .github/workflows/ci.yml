@@ -45,3 +45,46 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: pip install cargo-lambda
       - run: cargo lambda build --release --arm64 -p hello-logger
+
+  features:
+    name: each feature on its own
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@cargo-hack
+      - run: scripts/check-features.sh
+
+  package:
+    name: crates package for crates.io
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Builds each library crate from the files that would be uploaded; uploads nothing.
+      - run: scripts/check-package.sh
+
+  semver:
+    name: API changes against main (informational)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Before 1.0 a breaking change only needs a minor version, which release-plz picks when
+    # it prepares the release; this job shows the breaking changes early in the PR.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: obi1kenobi/cargo-semver-checks-action@v2
+        with:
+          baseline-rev: ${{ github.event.pull_request.base.sha }}
+
+  book:
+    name: guide builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@mdbook
+      - run: python3 -I scripts/book.py && mdbook build docs

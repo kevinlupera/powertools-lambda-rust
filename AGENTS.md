@@ -54,6 +54,10 @@ Run these instead of improvising your own:
 | Run the DynamoDB idempotency tests against an emulator (Floci, DynamoDB Local) | `AWS_ENDPOINT_URL=http://localhost:4566 AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test POWERTOOLS_IDEMPOTENCY_DYNAMODB_TABLE=IdempotencyTable cargo test -p powertools-idempotency --all-features --test dynamodb` |
 | Run the parameters AWS tests against an emulator | `AWS_ENDPOINT_URL=http://localhost:4566 AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test POWERTOOLS_PARAMETERS_AWS_TESTS=1 cargo test -p powertools-parameters --all-features --test aws` |
 | Scaffold a new utility crate | `scripts/new-utility.sh <name>` |
+| Each feature of each crate compiles on its own (needs cargo-hack) | `scripts/check-features.sh` |
+| Each crate builds from the files crates.io would receive | `scripts/check-package.sh` (add `--allow-dirty` before committing) |
+| Build the guide from the README | `python3 -I scripts/book.py && mdbook build docs` |
+| Release | Never by hand: see `RELEASING.md` (release-plz, from conventional commits) |
 | Turn on the git hooks in a fresh clone | `scripts/install-hooks.sh` |
 
 A change is done only when `scripts/check.sh` passes.

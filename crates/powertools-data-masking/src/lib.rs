@@ -18,6 +18,7 @@
 //! let erased = DataMasking::new().erase_fields(&customer, &["address.street"]).unwrap();
 //! assert_eq!(erased, json!({"name": "Ana", "address": {"street": "*****", "city": "Guayaquil"}}));
 //! ```
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod error;
 mod jsonpath;

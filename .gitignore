@@ -3,3 +3,5 @@
 __pycache__/
 *.pyc
 .aws-sam/
+/docs/src/
+/docs/book/

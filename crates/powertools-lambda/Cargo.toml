@@ -1,6 +1,6 @@
 [package]
 name = "powertools-lambda"
-description = "Community Powertools for AWS Lambda in Rust: structured logging today, metrics and tracing next"
+description = "Community Powertools for AWS Lambda in Rust: logging, metrics, tracing, idempotency, event handler, parameters, batch, validation, feature flags, data masking and streaming"
 readme = "../../README.md"
 version.workspace = true
 edition.workspace = true
@@ -48,6 +48,7 @@ powertools-metrics = { workspace = true, optional = true }
 
 [package.metadata.docs.rs]
 all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
 
 [lints]
 workspace = true

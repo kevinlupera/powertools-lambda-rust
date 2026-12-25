@@ -31,6 +31,7 @@
 //!
 //! Not there yet: base64 and binary transforms, the module-level `get_parameter` helpers,
 //! setting parameters and SSM `get_parameters` by name list.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod aws;
 mod error;

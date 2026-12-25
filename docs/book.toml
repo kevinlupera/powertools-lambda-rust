@@ -1,0 +1,9 @@
+[book]
+title = "Powertools for AWS Lambda in Rust (community)"
+authors = ["Kevin Lupera"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/kevinlupera/powertools-lambda-rust"
+edit-url-template = "https://github.com/kevinlupera/powertools-lambda-rust/edit/main/README.md"

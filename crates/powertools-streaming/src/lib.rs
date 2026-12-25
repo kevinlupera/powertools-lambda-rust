@@ -23,6 +23,7 @@
 //! assert_eq!(total, 20.5);
 //! # });
 //! ```
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod error;
 #[cfg(feature = "s3")]

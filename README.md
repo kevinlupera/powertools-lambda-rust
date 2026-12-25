@@ -592,7 +592,13 @@ skills/                agent skills for people using the crate
 scripts/check.sh                       # fmt, clippy, tests, docs, MSRV
 scripts/run-example.sh                 # end to end run without AWS
 cargo insta review                     # after an intended change to the log format
+scripts/check-features.sh              # each feature on its own (cargo-hack)
+scripts/check-package.sh               # each crate builds from its crates.io package
+python3 -I scripts/book.py && mdbook build docs   # the guide, from this README
 ```
+
+Releases are prepared by release-plz from the conventional commit messages and published when
+its release PR is merged; see [RELEASING.md](RELEASING.md).
 
 The minimum supported Rust version is 1.94 for the library crates, the same as the AWS SDK for
 Rust that the DynamoDB, SSM and Secrets Manager integrations use.

@@ -39,6 +39,7 @@
 //!     lambda_runtime::run(service).await
 //! }
 //! ```
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 pub use powertools_common::{
     ColdStart, Invocation, InvocationHook, KeyPath, KeyPathError, PowertoolsLayer, ServiceConfig,

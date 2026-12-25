@@ -1,0 +1,9 @@
+# release-plz prepares and publishes releases. See RELEASING.md.
+[workspace]
+# Publish only when the release PR is merged, never on an ordinary push to main.
+release_always = false
+changelog_update = true
+git_release_enable = true
+semver_check = true
+pr_labels = ["release"]
+dependencies_update = false
