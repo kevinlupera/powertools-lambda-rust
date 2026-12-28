@@ -41,6 +41,17 @@ code{font-family:"JetBrains Mono",monospace;font-size:.85em}
 .install{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.25rem 1.5rem}
 footer.wrap{border-top:1px solid var(--line);margin-top:5rem;padding-top:1.5rem;padding-bottom:3rem}
 @media(max-width:52rem){.demo{grid-template-columns:1fr}.demo>div+div{border-radius:0 0 10px 10px}td:last-child,th:last-child{display:none}h1{margin-top:1.5rem}}
+figure{margin:2rem 0 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.25rem 1.5rem;overflow-x:auto}
+figcaption{margin-bottom:1rem}
+figcaption strong{display:block}
+figcaption span{color:var(--muted);font-size:.95rem}
+.logs{font:.8rem/1.5 "JetBrains Mono",monospace;white-space:nowrap}
+.logs th,.logs td{padding:.45rem 1rem .45rem 0}
+.logs td:last-child,.logs th:last-child{display:table-cell}
+.trace{display:grid;grid-template-columns:9rem 1fr;gap:.6rem 1rem;align-items:center;font:.8rem "JetBrains Mono",monospace}
+.trace i{display:block;font-style:normal;color:#fff;background:var(--cobalt);border-radius:4px;padding:.25rem .5rem;white-space:nowrap}
+.note{margin:.9rem 0 0;font:.8rem/1.6 "JetBrains Mono",monospace;color:var(--muted)}
+svg{display:block;width:100%;min-width:28rem;height:auto;font:12px "JetBrains Mono",monospace;fill:var(--muted)}
 </style>
 </head>
 <body>
@@ -100,6 +111,32 @@ footer.wrap{border-top:1px solid var(--line);margin-top:5rem;padding-top:1.5rem;
   {"itemIdentifier":"&lt;failed message id&gt;"}
 ]}</pre></div>
   </section>
+
+  <h2>What you get to look at</h2>
+  <p>Illustrations of how the output reads once it reaches AWS. They are drawings, not console screenshots.</p>
+  <figure>
+    <figcaption><strong>Logs: query any field</strong><span>Rows from a local run of the <code>payments-tracer</code> example.</span></figcaption>
+    <table class="logs">
+      <thead><tr><th>timestamp</th><th>level</th><th>message</th><th>payment_id</th><th>status</th><th>cold_start</th></tr></thead>
+      <tbody>
+        <tr><td>22:09:16.735</td><td>INFO</td><td>payment processed</td><td>pay-001</td><td>paid</td><td>true</td></tr>
+        <tr><td>22:09:16.738</td><td>INFO</td><td>payment processed</td><td>pay-002</td><td>review</td><td>false</td></tr>
+        <tr><td>22:09:16.741</td><td>INFO</td><td>payment processed</td><td>pay-003</td><td>paid</td><td>false</td></tr>
+      </tbody>
+    </table>
+  </figure>
+  <figure>
+    <figcaption><strong>Traces: where the time went</strong><span>X-Ray subsegments of the first invocation of the same run.</span></figcaption>
+    <div class="trace">
+      <span>## handler</span><div><i style="width:100%">0.59 ms</i></div>
+      <span>## charge</span><div><i style="margin-left:11%;width:56%;background:var(--oxide)">0.33 ms</i></div>
+    </div>
+    <p class="note">annotations: payment_id = pay-001, PaymentStatus = paid, ColdStart = true</p>
+  </figure>
+  <figure>
+    <figcaption><strong>Metrics: CloudWatch graphs them for you</strong><span><code>SuccessfulBooking</code>, sum every 5 minutes. Sample data.</span></figcaption>
+    <svg viewBox="0 0 700 195" role="img" aria-label="Bar chart of successful bookings rising from 12 to 46 over an hour, sample data"><line x1="30" x2="700" y1="170" y2="170" stroke="#cfd5ea"/><text x="0" y="174">0</text><line x1="30" x2="700" y1="110" y2="110" stroke="#cfd5ea"/><text x="0" y="114">20</text><line x1="30" x2="700" y1="50" y2="50" stroke="#cfd5ea"/><text x="0" y="54">40</text><rect x="40" y="134" width="34" height="36" rx="3" fill="#2b45d4"/><rect x="95" y="113" width="34" height="57" rx="3" fill="#2b45d4"/><rect x="150" y="125" width="34" height="45" rx="3" fill="#2b45d4"/><rect x="205" y="89" width="34" height="81" rx="3" fill="#2b45d4"/><rect x="260" y="68" width="34" height="102" rx="3" fill="#2b45d4"/><rect x="315" y="104" width="34" height="66" rx="3" fill="#2b45d4"/><rect x="370" y="77" width="34" height="93" rx="3" fill="#2b45d4"/><rect x="425" y="47" width="34" height="123" rx="3" fill="#2b45d4"/><rect x="480" y="83" width="34" height="87" rx="3" fill="#2b45d4"/><rect x="535" y="59" width="34" height="111" rx="3" fill="#2b45d4"/><rect x="590" y="32" width="34" height="138" rx="3" fill="#2b45d4"/><rect x="645" y="53" width="34" height="117" rx="3" fill="#2b45d4"/><text x="40" y="190">12:00</text><text x="205" y="190">12:15</text><text x="370" y="190">12:30</text><text x="535" y="190">12:45</text></svg>
+  </figure>
 
   <h2>Add one cargo feature per utility</h2>
   <p>Only <code>logger</code> is on by default.</p>
