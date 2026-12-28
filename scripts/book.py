@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "src"
+LANDING = ROOT / "docs" / "site" / "index.html"
 INTRO = {"Goal", "Status"}
 REPO = "https://github.com/kevinlupera/powertools-lambda-rust/blob/main/"
 
@@ -40,6 +41,8 @@ def main() -> None:
     summary = ["# Summary", "", "[Introduction](introduction.md)", ""]
     summary += [f"- [{title}]({name})" for title, name in chapters]
     (SRC / "SUMMARY.md").write_text("\n".join(summary) + "\n")
+    # mdBook copies non-Markdown files last, so this replaces its generated front page.
+    shutil.copy(LANDING, SRC / "index.html")
     print(f"docs/src: {len(chapters) + 1} chapters")
 
 

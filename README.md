@@ -6,6 +6,8 @@ Community toolkit for AWS Lambda functions written in Rust, inspired by
 > This is an independent community project. It is not maintained or endorsed by AWS,
 > and it is not part of the official Powertools for AWS Lambda projects.
 
+**Website and guide:** <https://kevinlupera.github.io/powertools-lambda-rust/>
+
 ## Goal
 
 Give Rust Lambda functions the same production practices that Powertools gives Python,
