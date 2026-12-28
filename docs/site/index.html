@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>powertools-lambda for Rust (community)</title>
+<meta name="description" content="Community toolkit for AWS Lambda functions in Rust, with the log keys, environment variables and behavior of Powertools for AWS Lambda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f2f4fb;--ink:#171b38;--muted:#535a7d;--cobalt:#2b45d4;--oxide:#a8400f;--line:#cfd5ea;--code:#c9d0f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.6 "Bricolage Grotesque",system-ui,sans-serif}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--cobalt);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--oxide);outline-offset:3px}
+header.wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;padding-top:1.5rem;padding-bottom:1.5rem}
+header strong{font-family:"JetBrains Mono",monospace}
+header nav{display:flex;gap:1.5rem}
+h1{font-size:clamp(2.4rem,6.5vw,4.5rem);line-height:1.02;letter-spacing:-.025em;margin:3rem 0 1.25rem;max-width:15ch;text-wrap:balance}
+h2{font-size:1.9rem;line-height:1.15;margin:5rem 0 1rem}
+p{max-width:62ch;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:2rem 0 3rem}
+.button{background:var(--cobalt);color:#fff;padding:.75rem 1.4rem;border-radius:6px;text-decoration:none;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:.25rem}
+.tabs button{font:inherit;cursor:pointer;border:0;background:transparent;color:var(--muted);padding:.6rem 1.1rem;border-radius:8px 8px 0 0}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.demo{background:var(--ink);color:var(--code);border-radius:0 10px 10px 10px;display:grid;grid-template-columns:1.15fr 1fr}
+.demo>div{padding:1.25rem 1.5rem;min-width:0}
+.demo>div+div{background:#0d1028;border-radius:0 10px 10px 0}
+.demo[hidden]{display:none}
+.demo h3{margin:0 0 .75rem;font-size:.95rem;color:#fff}
+pre{margin:0;font-variant-ligatures:none;font:.82rem/1.7 "JetBrains Mono",monospace;overflow-x:auto}
+pre b{color:#ffab7a;font-weight:400}
+.out pre{white-space:pre-wrap;word-break:break-word}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:.7rem 1rem .7rem 0;border-bottom:1px solid var(--line)}
+td:last-child,th:last-child{padding-right:0}
+code{font-family:"JetBrains Mono",monospace;font-size:.85em}
+.install{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.25rem 1.5rem}
+footer.wrap{border-top:1px solid var(--line);margin-top:5rem;padding-top:1.5rem;padding-bottom:3rem}
+@media(max-width:52rem){.demo{grid-template-columns:1fr}.demo>div+div{border-radius:0 0 10px 10px}td:last-child,th:last-child{display:none}h1{margin-top:1.5rem}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <strong>powertools-lambda</strong>
+  <nav><a href="introduction.html">Guide</a><a href="https://github.com/kevinlupera/powertools-lambda-rust">GitHub</a></nav>
+</header>
+<main class="wrap">
+  <h1>Your Rust Lambda can log like your Python one</h1>
+  <p>Same log keys, environment variables and behavior as Powertools for AWS Lambda, so one set of dashboards, queries and alarms covers every function you run. Built on <code>tracing</code>, tower layers and <code>lambda_runtime</code>. A community project, not maintained by AWS.</p>
+  <div class="actions"><a class="button" href="introduction.html">Read the guide</a><a href="https://github.com/kevinlupera/powertools-lambda-rust">View the source on GitHub</a></div>
+
+  <div class="tabs" role="tablist" aria-label="Utility example">
+    <button role="tab" id="t-log" aria-controls="p-log" aria-selected="true">Logger</button>
+    <button role="tab" id="t-met" aria-controls="p-met" aria-selected="false">Metrics</button>
+    <button role="tab" id="t-bat" aria-controls="p-bat" aria-selected="false">Batch</button>
+  </div>
+  <section class="demo" role="tabpanel" id="p-log" aria-labelledby="t-log">
+    <div><h3>You write</h3><pre>async fn handler(event: LambdaEvent&lt;Value&gt;)
+    -&gt; Result&lt;Value, Error&gt; {
+    <b>tracing::info!(order_id = "123",
+        "processing order");</b>
+    Ok(event.payload)
+}</pre></div>
+    <div class="out"><h3>CloudWatch receives</h3><pre>{<b>"level"</b>:"INFO",
+ <b>"location"</b>:"hello_logger:28",
+ <b>"message"</b>:"processing order",
+ <b>"timestamp"</b>:"2026-12-23T11:15:42.893Z",
+ <b>"service"</b>:"orders",
+ <b>"cold_start"</b>:true,
+ <b>"function_name"</b>:"hello-logger",
+ <b>"function_memory_size"</b>:128,
+ <b>"function_arn"</b>:"arn:aws:lambda:us-east-1:123456789012:function:hello-logger",
+ <b>"function_request_id"</b>:"req-1",
+ <b>"xray_trace_id"</b>:"1-5759e988-bd862e3fe1be46a994272793",
+ <b>"order_id"</b>:"123"}</pre></div>
+  </section>
+  <section class="demo" role="tabpanel" id="p-met" aria-labelledby="t-met" hidden>
+    <div><h3>You write</h3><pre><b>metrics.add_metric(
+    "SuccessfulBooking", 1.0, Unit::Count)?;</b></pre></div>
+    <div class="out"><h3>Written after the invocation, in Embedded Metric Format</h3><pre>{"_aws":{"Timestamp":1798000200000,
+  "CloudWatchMetrics":[{
+    "Namespace":"ServerlessAirline",
+    "Dimensions":[["service"]],
+    "Metrics":[{"Name":<b>"SuccessfulBooking"</b>,"Unit":"Count"}]}]},
+ "service":"booking",
+ <b>"SuccessfulBooking":[1.0]</b>}</pre></div>
+  </section>
+  <section class="demo" role="tabpanel" id="p-bat" aria-labelledby="t-bat" hidden>
+    <div><h3>You write</h3><pre>async fn handler(event: LambdaEvent&lt;SqsEvent&gt;)
+    -&gt; Result&lt;BatchResponse, Error&gt; {
+    Ok(<b>BatchProcessor::new()
+        .process(event.payload.records, process_order)
+        .await?</b>)
+}</pre></div>
+    <div class="out"><h3>Lambda retries only what failed</h3><pre>{<b>"batchItemFailures"</b>:[
+  {"itemIdentifier":"&lt;failed message id&gt;"}
+]}</pre></div>
+  </section>
+
+  <h2>Add one cargo feature per utility</h2>
+  <p>Only <code>logger</code> is on by default.</p>
+  <table>
+    <thead><tr><th>Utility</th><th>Feature</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><a href="logger.html">Logger</a></td><td><code>logger</code></td><td>One JSON line per event</td></tr>
+      <tr><td><a href="metrics.html">Metrics</a></td><td><code>metrics</code></td><td>CloudWatch metrics with no API calls</td></tr>
+      <tr><td><a href="tracer.html">Tracer</a></td><td><code>tracer</code></td><td>AWS X-Ray subsegments from spans</td></tr>
+      <tr><td><a href="idempotency.html">Idempotency</a></td><td><code>idempotency</code></td><td>Repeated requests get the stored response</td></tr>
+      <tr><td><a href="event-handler.html">Event handler</a></td><td><code>event-handler</code></td><td>REST routes for API Gateway, ALB and Function URLs</td></tr>
+      <tr><td><a href="parameters.html">Parameters</a></td><td><code>parameters</code></td><td>Cached SSM, Secrets Manager, AppConfig and DynamoDB values</td></tr>
+      <tr><td><a href="batch.html">Batch</a></td><td><code>batch</code></td><td>Partial failures for SQS, Kinesis and DynamoDB Streams</td></tr>
+      <tr><td><a href="validation.html">Validation</a></td><td><code>validation</code></td><td>JSON Schema and event envelopes</td></tr>
+      <tr><td><a href="feature-flags.html">Feature flags</a></td><td><code>feature-flags</code></td><td>Rules, rollouts and schedules</td></tr>
+      <tr><td><a href="data-masking.html">Data masking</a></td><td><code>data-masking</code></td><td>Erase or encrypt sensitive fields</td></tr>
+      <tr><td><a href="streaming.html">Streaming</a></td><td><code>streaming</code></td><td>Large S3 objects with gzip, CSV and zip</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Install from GitHub</h2>
+  <p>The crates are not on crates.io yet, so pin a commit. Requires Rust 1.94 or later.</p>
+  <div class="install"><pre>[dependencies]
+powertools-lambda = { git = "https://github.com/kevinlupera/powertools-lambda-rust", rev = "2053a07", features = ["metrics", "batch"] }</pre></div>
+</main>
+<footer class="wrap"><p>Independent community project. Not maintained or endorsed by AWS, and not part of the official Powertools for AWS Lambda projects.</p></footer>
+<script>
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function pick(tab){for(const t of tabs){const on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!on}}
+tabs.forEach((t,i)=>{t.onclick=()=>pick(t);t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=tabs[(i+d+tabs.length)%tabs.length];pick(n);n.focus()}}});
+pick(tabs[0]);
+</script>
+</body>
+</html>
